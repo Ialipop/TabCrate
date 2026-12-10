@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabCrate — Visual Tab &amp; Session Manager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-header">
+      <div class="header-left">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path d="m3.3 7 8.7 5 8.7-5" />
+              <path d="M12 22V12" />
+            </svg>
+          </span>
+          <h1 class="brand-title">TabCrate</h1>
+        </div>
+        <div class="stats-badge" id="statsBadge" title="Local-first storage with no tab limits">
+          <span class="stats-pill-tag">Unlimited</span>
+          <span id="statsText">0 tabs &bull; 0 crates</span>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="search-wrapper">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search tabs by title or URL..."
+            aria-label="Search saved tabs"
+            autocomplete="off"
+          />
+          <kbd class="search-shortcut" id="searchShortcutHint" title="Press / to focus search">/</kbd>
+          <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" aria-label="Clear search" title="Clear search">&times;</button>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="view-toggle" role="group" aria-label="Card layout view">
+          <button type="button" id="viewGridBtn" class="btn btn-icon active" title="Grid view" aria-pressed="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="7" height="7" x="3" y="3" rx="1" />
+              <rect width="7" height="7" x="14" y="3" rx="1" />
+              <rect width="7" height="7" x="14" y="14" rx="1" />
+              <rect width="7" height="7" x="3" y="14" rx="1" />
+            </svg>
+          </button>
+          <button type="button" id="viewListBtn" class="btn btn-icon" title="List view" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" x2="21" y1="6" y2="6" />
+              <line x1="8" x2="21" y1="12" y2="12" />
+              <line x1="8" x2="21" y1="18" y2="18" />
+              <line x1="3" x2="3.01" y1="6" y2="6" />
+              <line x1="3" x2="3.01" y1="12" y2="12" />
+              <line x1="3" x2="3.01" y1="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="newCollectionBtn" class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="M12 5v14" />
+          </svg>
+          <span>New Collection</span>
+        </button>
+
+        <button type="button" id="exportJsonBtn" class="btn btn-secondary" title="Download a timestamped JSON backup">
+          Export JSON
+        </button>
+
+        <button type="button" id="importJsonBtn" class="btn btn-secondary" title="Import or restore collections from JSON">
+          Import JSON
+        </button>
+        <input type="file" id="importFileInput" accept="application/json,.json" class="sr-only" />
+      </div>
+    </header>
+
+    <!-- Main Board -->
+    <main class="board" id="board" aria-live="polite"></main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Add Single Link Modal -->
+  <div class="modal-backdrop hidden" id="addLinkModal" role="dialog" aria-modal="true" aria-labelledby="addLinkModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="addLinkModalTitle">Add Link</h2>
+        <button type="button" class="modal-close" data-close-modal="addLinkModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="addLinkForm" class="modal-body" novalidate>
+        <div class="form-group">
+          <label for="linkUrlInput">URL <span class="required">*</span></label>
+          <input
+            type="text"
+            id="linkUrlInput"
+            class="form-input"
+            placeholder="https://example.com/article"
+            required
+            autocomplete="off"
+          />
+          <p class="form-hint">Missing protocol? <code>https://</code> is added automatically.</p>
+          <p class="form-error hidden" id="linkUrlError"></p>
+        </div>
+        <div class="form-group">
+          <label for="linkTitleInput">Title <span class="optional">(optional)</span></label>
+          <input
+            type="text"
+            id="linkTitleInput"
+            class="form-input"
+            placeholder="Defaults to domain/path if left blank"
+            autocomplete="off"
+          />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="addLinkModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bulk Paste Modal -->
+  <div class="modal-backdrop hidden" id="bulkPasteModal" role="dialog" aria-modal="true" aria-labelledby="bulkPasteModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h2 id="bulkPasteModalTitle">Bulk Paste URLs</h2>
+        <button type="button" class="modal-close" data-close-modal="bulkPasteModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="bulkPasteForm" class="modal-body" novalidate>
+        <div class="form-group">
+          <label for="bulkUrlsInput">Paste URLs (one per line)</label>
+          <textarea
+            id="bulkUrlsInput"
+            class="form-textarea"
+            rows="10"
+            placeholder="https://news.ycombinator.com&#10;github.com/trending&#10;developer.mozilla.org/en-US/docs/Web/JavaScript"
+          ></textarea>
+          <p class="form-hint">Valid URLs are extracted automatically. Blank lines and duplicates in this crate are ignored.</p>
+          <p class="form-error hidden" id="bulkPasteError"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="bulkPasteModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Import URLs</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Collection Modal -->
+  <div class="modal-backdrop hidden" id="newCollectionModal" role="dialog" aria-modal="true" aria-labelledby="newCollectionModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="newCollectionModalTitle">New Collection</h2>
+        <button type="button" class="modal-close" data-close-modal="newCollectionModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="newCollectionForm" class="modal-body" novalidate>
+        <div class="form-group">
+          <label for="collectionTitleInput">Collection Name <span class="required">*</span></label>
+          <input
+            type="text"
+            id="collectionTitleInput"
+            class="form-input"
+            placeholder="e.g., Research, Daily Reads, Design Inspiration"
+            required
+            autocomplete="off"
+          />
+          <p class="form-error hidden" id="collectionTitleError"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="newCollectionModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Crate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Mode Modal -->
+  <div class="modal-backdrop hidden" id="importModeModal" role="dialog" aria-modal="true" aria-labelledby="importModeModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="importModeModalTitle">Import Backup</h2>
+        <button type="button" class="modal-close" data-close-modal="importModeModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-description" id="importSummaryText"></p>
+        <div class="modal-footer modal-footer-spread">
+          <button type="button" class="btn btn-secondary" data-close-modal="importModeModal">Cancel</button>
+          <div class="modal-actions-group">
+            <button type="button" id="importMergeBtn" class="btn btn-secondary">Merge with Current</button>
+            <button type="button" id="importReplaceBtn" class="btn btn-primary">Replace All</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
