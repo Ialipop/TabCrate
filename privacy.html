@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — TabCrate</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5E6AD2',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#828FFF',
+        'primary-focus': '#5E69D1',
+        'canvas': '#0B0C0E',
+        'surface': '#141518',
+        'surface-1': '#0F1011',
+        'surface-2': '#141518',
+        'surface-3': '#18191A',
+        'surface-4': '#191A1B',
+        'hero-glow': '#1A1D26',
+        'on-surface': '#F7F8F8',
+        'ink': '#F7F8F8',
+        'ink-muted': '#D0D6E0',
+        'ink-subtle': '#8A8F98',
+        'ink-tertiary': '#62666D',
+        'hairline': '#23252A',
+        'hairline-strong': '#34343A',
+        'hairline-tertiary': '#3E3E44',
+        'outline': '#23252A',
+        'success': '#27A644',
+        'on-success': '#2A2A2A',
+        'warning': '#E5A00D',
+        'on-warning': '#0B0C0E',
+        'danger': '#E5484D',
+        'on-danger': '#181818',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'pill': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'xxl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'subhead': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'button': ['"Inter"', 'sans-serif'],
+        'eyebrow': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '1.08', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '1.15', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'display-md': ['32px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '1.55', letterSpacing: '-0.01em', fontWeight: '400' }],
+        'headline': ['18px', { lineHeight: '1.25', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title': ['15px', { lineHeight: '1.3', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'subhead': ['14px', { lineHeight: '1.35', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'body': ['13px', { lineHeight: '1.4', letterSpacing: '-0.05px', fontWeight: '400' }],
+        'body-medium': ['13px', { lineHeight: '1.4', letterSpacing: '-0.05px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '1.35', letterSpacing: '0px', fontWeight: '400' }],
+        'button': ['12px', { lineHeight: '1.2', letterSpacing: '0px', fontWeight: '500' }],
+        'eyebrow': ['12px', { lineHeight: '1.25', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono': ['12px', { lineHeight: '1.35', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'accordion-toggle': '150ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'accordion-toggle': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'accordion-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="min-h-[1024px] flex flex-col bg-canvas">
+
+    <!-- Sticky Top Navbar -->
+    <header class="sticky top-0 z-30 h-14 bg-canvas/85 backdrop-blur-md border-b border-hairline">
+      <div class="max-w-6xl mx-auto h-full px-xl flex items-center justify-between gap-lg">
+        <a href="#" onclick="event.preventDefault(); window.scrollTo({top:0, behavior:'smooth'})" class="flex items-center gap-sm shrink-0">
+          <div class="w-6 h-6 rounded-xs bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-subhead" aria-hidden="true">inventory_2</span>
+          </div>
+          <span class="font-title text-title text-ink" data-design-text-token="title">TabCrate</span>
+        </a>
+        <nav aria-label="Primary Navigation" class="flex items-center gap-xl">
+          <div class="hidden sm:flex items-center gap-xl">
+            <a href="/" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">Home</a>
+            <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">GitHub</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section class="py-xxl px-xl border-b border-hairline">
+        <div class="max-w-3xl mx-auto py-xl">
+          <div class="mb-xl">
+            <h1 class="font-display text-display-md text-ink text-balance mb-sm" data-design-text-token="display-md">Privacy Policy</h1>
+            <p class="text-body-lg text-ink-subtle max-w-xl" data-design-text-token="body-lg">
+              Last updated: December 11, 2026
+            </p>
+          </div>
+
+          <div class="space-y-lg">
+            <div class="bg-surface-2 border border-hairline rounded-lg p-xl">
+              <h2 class="font-headline text-headline text-ink mb-md" data-design-text-token="headline">Local-First by Design</h2>
+              <p class="text-body text-ink-subtle max-w-prose" data-design-text-token="body">
+                TabCrate stores all of your tab data locally in your browser's own storage (<code class="font-mono text-mono">chrome.storage.local</code>). Your crates, saved sessions, and tab titles never leave your device unless you choose to export them yourself.
+              </p>
+            </div>
+
+            <div class="bg-surface-2 border border-hairline rounded-lg p-xl">
+              <h2 class="font-headline text-headline text-ink mb-md" data-design-text-token="headline">Zero Personal Data Collected</h2>
+              <p class="text-body text-ink-subtle max-w-prose" data-design-text-token="body">
+                TabCrate collects zero personal data. We do not ask for your name, email, or account credentials, and there is no sign-up of any kind.
+              </p>
+            </div>
+
+            <div class="bg-surface-2 border border-hairline rounded-lg p-xl">
+              <h2 class="font-headline text-headline text-ink mb-md" data-design-text-token="headline">Zero Analytics or Tracking</h2>
+              <p class="text-body text-ink-subtle max-w-prose" data-design-text-token="body">
+                TabCrate uses zero analytics, zero tracking scripts, and zero third-party services. Nothing about your browsing behavior is recorded, profiled, or sold.
+              </p>
+            </div>
+
+            <div class="bg-surface-2 border border-hairline rounded-lg p-xl">
+              <h2 class="font-headline text-headline text-ink mb-md" data-design-text-token="headline">No External Transmission</h2>
+              <p class="text-body text-ink-subtle max-w-prose" data-design-text-token="body">
+                TabCrate never transmits your browsing history, saved tabs, or crates to external servers. All data stays on your device, period.
+              </p>
+            </div>
+
+            <div class="bg-surface-2 border border-hairline rounded-lg p-xl">
+              <h2 class="font-headline text-headline text-ink mb-md" data-design-text-token="headline">Your Choices</h2>
+              <p class="text-body text-ink-subtle max-w-prose" data-design-text-token="body">
+                You can export your data as JSON at any time from within the extension, and you can delete all local data by removing the extension. TabCrate operates entirely offline after installation.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Single-Row Footer -->
+    <footer class="border-t border-hairline px-xl py-lg">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-center gap-md">
+          <span class="font-title text-title text-ink" data-design-text-token="title">TabCrate</span>
+          <span class="text-caption text-ink-subtle" data-design-text-token="caption">Local-first · Zero tracking</span>
+        </div>
+        <div class="flex items-center gap-xl">
+          <a href="/" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">Home</a>
+          <a href="/changelog" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">Changelog</a>
+          <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">GitHub</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+</body></html>
