@@ -1,133 +1,204 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="linear" data-view="grid">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TabCrate — Visual Tab &amp; Session Manager</title>
+  <title>TabCrate</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Header Bar -->
-    <header class="top-header">
-      <div class="header-left">
-        <div class="brand">
-          <span class="brand-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-              <path d="m3.3 7 8.7 5 8.7-5" />
-              <path d="M12 22V12" />
-            </svg>
-          </span>
-          <h1 class="brand-title">TabCrate</h1>
-        </div>
-        <div class="stats-badge" id="statsBadge" title="Local-first chrome.storage.local with no tab limits">
-          <span class="stats-pill-tag">Unlimited</span>
-          <span id="statsText">0 tabs &bull; 0 crates</span>
-        </div>
-      </div>
+  <!-- 3-Pane Workspace: 200px Left Rail | Center Crate Canvas | 260px Right Open Tabs Drawer -->
+  <div class="workspace-3pane">
 
-      <div class="header-center">
-        <div class="search-wrapper">
-          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <!-- 1. Left Navigation Rail (200px) -->
+    <aside class="left-rail" aria-label="Workspace Navigation">
+      <div class="rail-top">
+        <!-- Brand Header -->
+        <div class="rail-brand">
+          <div class="rail-brand-left">
+            <span class="brand-badge" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+            </span>
+            <span class="brand-title">TabCrate</span>
+          </div>
+        </div>
+
+        <!-- Quick Search (Cmd+K / /) -->
+        <div class="rail-search" role="search">
+          <svg class="rail-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
           </svg>
           <input
             type="search"
             id="searchInput"
-            class="search-input"
-            placeholder="Search tabs by title or URL..."
-            aria-label="Search saved tabs"
+            class="rail-search-input"
+            placeholder="Search"
+            aria-label="Quick search"
             autocomplete="off"
           />
-          <kbd class="search-shortcut" id="searchShortcutHint" title="Press / to focus search">/</kbd>
-          <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" aria-label="Clear search" title="Clear search">&times;</button>
+          <kbd class="kbd-mini" id="searchShortcutHint">⌘K</kbd>
+          <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" aria-label="Clear search">&times;</button>
         </div>
-      </div>
 
-      <div class="header-right">
-        <div class="view-toggle" role="group" aria-label="Card layout view">
-          <button type="button" id="viewGridBtn" class="btn btn-icon active" title="Grid view" aria-pressed="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Quick Views -->
+        <nav class="rail-nav" aria-label="Quick Views">
+          <button type="button" class="rail-nav-item active" data-filter-view="all">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect width="7" height="7" x="3" y="3" rx="1" />
               <rect width="7" height="7" x="14" y="3" rx="1" />
               <rect width="7" height="7" x="14" y="14" rx="1" />
               <rect width="7" height="7" x="3" y="14" rx="1" />
             </svg>
+            <span>All Crates</span>
           </button>
-          <button type="button" id="viewListBtn" class="btn btn-icon" title="List view" aria-pressed="false">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="8" x2="21" y1="6" y2="6" />
-              <line x1="8" x2="21" y1="12" y2="12" />
-              <line x1="8" x2="21" y1="18" y2="18" />
-              <line x1="3" x2="3.01" y1="6" y2="6" />
-              <line x1="3" x2="3.01" y1="12" y2="12" />
-              <line x1="3" x2="3.01" y1="18" y2="18" />
+          <button type="button" class="rail-nav-item" data-filter-view="pinned">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>
+            <span>Pinned</span>
           </button>
+        </nav>
+
+        <!-- Color Tags / Spaces Filter -->
+        <div class="rail-section">
+          <div class="rail-section-label">Tags</div>
+          <nav class="rail-nav" aria-label="Color Tags" id="tagFilterNav">
+            <button type="button" class="rail-nav-item" data-filter-tag="blue">
+              <span class="tag-dot" data-color="blue"></span>
+              <span>Blue</span>
+            </button>
+            <button type="button" class="rail-nav-item" data-filter-tag="green">
+              <span class="tag-dot" data-color="green"></span>
+              <span>Green</span>
+            </button>
+            <button type="button" class="rail-nav-item" data-filter-tag="amber">
+              <span class="tag-dot" data-color="amber"></span>
+              <span>Amber</span>
+            </button>
+            <button type="button" class="rail-nav-item" data-filter-tag="purple">
+              <span class="tag-dot" data-color="purple"></span>
+              <span>Purple</span>
+            </button>
+            <button type="button" class="rail-nav-item" id="railNewTagBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+              <span>New Tag</span>
+            </button>
+          </nav>
         </div>
-
-        <button type="button" id="newCollectionBtn" class="btn btn-primary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 12h14" />
-            <path d="M12 5v14" />
-          </svg>
-          <span>New Collection</span>
-        </button>
-
-        <button type="button" id="exportJsonBtn" class="btn btn-secondary" title="Download a timestamped JSON backup">
-          Export JSON
-        </button>
-
-        <button type="button" id="importJsonBtn" class="btn btn-secondary" title="Import or restore collections from JSON">
-          Import JSON
-        </button>
-        <input type="file" id="importFileInput" accept="application/json,.json" class="sr-only" />
-
-        <button type="button" id="toggleSidebarHeaderBtn" class="btn btn-secondary" title="Toggle Open Tabs sidebar" aria-expanded="true">
-          <span>Open Tabs</span>
-          <span class="sidebar-badge" id="headerOpenTabsCount">0</span>
-        </button>
       </div>
-    </header>
 
-    <!-- Workspace Layout: Main Board + Live Open Tabs Sidebar -->
-    <div class="workspace-layout">
-      <main class="board" id="board" aria-live="polite"></main>
+      <!-- Bottom Settings & Storage Rail -->
+      <div class="rail-bottom">
+        <button type="button" id="openSettingsBtn" class="rail-nav-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span>Settings &amp; Backup</span>
+        </button>
+        <div class="rail-status">
+          <span class="status-dot"></span>
+          <span>Local-first · Unlimited</span>
+        </div>
+      </div>
+    </aside>
 
-      <!-- Live Open Tabs Right Sidebar -->
-      <aside class="open-tabs-sidebar" id="openTabsSidebar" aria-label="Open Tabs in Current Window">
-        <div class="sidebar-header">
-          <div class="sidebar-title-row">
-            <h2 class="sidebar-title">Open Tabs</h2>
-            <span class="crate-count-pill" id="openTabsCountPill">0</span>
+    <!-- 2. Center Main Crate Canvas -->
+    <main class="center-canvas">
+      <header class="workspace-toolbar">
+        <div class="toolbar-top">
+          <div class="toolbar-title-group">
+            <span class="workspace-badge" aria-hidden="true">T</span>
+            <h1 class="workspace-title" id="workspaceHeading">All Crates</h1>
+            <span class="workspace-stats" id="statsText">0 Crates · 0 tabs</span>
           </div>
-          <button type="button" id="collapseSidebarBtn" class="crate-toggle-btn" title="Collapse Open Tabs sidebar" aria-label="Collapse Open Tabs sidebar">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m9 18 6-6-6-6" />
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="toolbar-left-controls">
+            <button type="button" id="toggleCollapseAllBtn" class="btn-tool">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m7 15 5 5 5-5" />
+                <path d="m7 9 5-5 5 5" />
+              </svg>
+              <span id="collapseAllLabel">Collapse all</span>
+            </button>
+            <button type="button" id="toggleViewBtn" class="btn-tool active">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="7" height="7" x="3" y="3" rx="1" />
+                <rect width="7" height="7" x="14" y="3" rx="1" />
+                <rect width="7" height="7" x="14" y="14" rx="1" />
+                <rect width="7" height="7" x="3" y="14" rx="1" />
+              </svg>
+              <span id="viewLabel">4-Col Grid</span>
+            </button>
+          </div>
+
+          <div class="toolbar-right-actions">
+            <button type="button" id="saveSessionBtn" class="btn btn-secondary">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+              </svg>
+              <span>Save Session</span>
+            </button>
+            <button type="button" id="newCollectionBtn" class="btn btn-primary">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+              <span>New Crate</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div id="cratesContainer" class="crates-container" aria-live="polite"></div>
+    </main>
+
+    <!-- 3. Persistent Right-Hand Open Tabs Drawer (260px) -->
+    <aside class="right-drawer" aria-label="Open Tabs">
+      <header class="drawer-header">
+        <span class="drawer-title">Open Tabs</span>
+        <button type="button" id="saveAllOpenTabsBtn" class="btn-drawer-save">Save All</button>
+      </header>
+
+      <div class="drawer-subheader">
+        <span class="drawer-sub-label">This window</span>
+        <div class="drawer-sub-right">
+          <span class="mono-count" id="openTabsCountPill">0 tabs</span>
+          <button
+            type="button"
+            id="removeDuplicatesBtn"
+            class="btn-mini-icon"
+            title="Close duplicate open tabs"
+            aria-label="Close duplicate open tabs"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+              <path d="m9 14 2 2 4-4" />
             </svg>
           </button>
         </div>
+      </div>
 
-        <div class="sidebar-controls">
-          <button type="button" id="saveAllOpenTabsBtn" class="btn btn-primary sidebar-save-all-btn">
-            Save All Open Tabs
-          </button>
-          <label class="sidebar-toggle-option" for="closeOnSaveToggle">
-            <input type="checkbox" id="closeOnSaveToggle" />
-            <span>Close tabs upon saving</span>
-          </label>
-        </div>
+      <label class="drawer-close-toggle" for="closeOnSaveToggle">
+        <input type="checkbox" id="closeOnSaveToggle" />
+        <span>Close tabs after saving</span>
+      </label>
 
-        <div class="sidebar-hint">Drag any tab into a crate on the left</div>
-
-        <div class="open-tabs-list" id="openTabsList"></div>
-      </aside>
-    </div>
+      <div class="drawer-list" id="openTabsList"></div>
+    </aside>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Add Single Link Modal -->
@@ -140,26 +211,13 @@
       <form id="addLinkForm" class="modal-body" novalidate>
         <div class="form-group">
           <label for="linkUrlInput">URL <span class="required">*</span></label>
-          <input
-            type="text"
-            id="linkUrlInput"
-            class="form-input"
-            placeholder="https://example.com/article"
-            required
-            autocomplete="off"
-          />
+          <input type="text" id="linkUrlInput" class="form-input" placeholder="https://example.com/article" required autocomplete="off" />
           <p class="form-hint">Missing protocol? <code>https://</code> is added automatically.</p>
           <p class="form-error hidden" id="linkUrlError"></p>
         </div>
         <div class="form-group">
           <label for="linkTitleInput">Title <span class="optional">(optional)</span></label>
-          <input
-            type="text"
-            id="linkTitleInput"
-            class="form-input"
-            placeholder="Defaults to domain/path if left blank"
-            autocomplete="off"
-          />
+          <input type="text" id="linkTitleInput" class="form-input" placeholder="Defaults to domain/path if left blank" autocomplete="off" />
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close-modal="addLinkModal">Cancel</button>
@@ -182,7 +240,7 @@
           <textarea
             id="bulkUrlsInput"
             class="form-textarea"
-            rows="10"
+            rows="9"
             placeholder="https://news.ycombinator.com&#10;github.com/trending&#10;developer.mozilla.org/en-US/docs/Web/JavaScript"
           ></textarea>
           <p class="form-hint">Valid URLs are extracted automatically. Blank lines and duplicates in this crate are ignored.</p>
@@ -196,24 +254,17 @@
     </div>
   </div>
 
-  <!-- New Collection Modal -->
+  <!-- New Crate Modal -->
   <div class="modal-backdrop hidden" id="newCollectionModal" role="dialog" aria-modal="true" aria-labelledby="newCollectionModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="newCollectionModalTitle">New Collection</h2>
+        <h2 id="newCollectionModalTitle">New Crate</h2>
         <button type="button" class="modal-close" data-close-modal="newCollectionModal" aria-label="Close modal">&times;</button>
       </div>
       <form id="newCollectionForm" class="modal-body" novalidate>
         <div class="form-group">
-          <label for="collectionTitleInput">Collection Name <span class="required">*</span></label>
-          <input
-            type="text"
-            id="collectionTitleInput"
-            class="form-input"
-            placeholder="e.g., Research, Daily Reads, Design Inspiration"
-            required
-            autocomplete="off"
-          />
+          <label for="collectionTitleInput">Crate Name <span class="required">*</span></label>
+          <input type="text" id="collectionTitleInput" class="form-input" placeholder="e.g., Dev &amp; Infrastructure" required autocomplete="off" />
           <p class="form-error hidden" id="collectionTitleError"></p>
         </div>
         <div class="modal-footer">
@@ -221,6 +272,46 @@
           <button type="submit" class="btn btn-primary">Create Crate</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Settings &amp; Backup</h2>
+        <button type="button" class="modal-close" data-close-modal="settingsModal" aria-label="Close settings">&times;</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Workspace Theme</div>
+            <div class="settings-desc">Linear dark craft palette persisted in chrome.storage.local.</div>
+          </div>
+          <select id="themeSelect" class="form-select" aria-label="Workspace theme">
+            <option value="linear">Linear Dark (#0B0C0E)</option>
+            <option value="oled">OLED Black (#000000)</option>
+            <option value="nord">Nord Slate (#191D24)</option>
+            <option value="paper">Paper Light (#F6F6F4)</option>
+          </select>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Export &amp; Restore JSON</div>
+            <div class="settings-desc">Download a full backup or merge/restore crates from JSON.</div>
+          </div>
+          <div class="settings-btn-group">
+            <button type="button" id="exportJsonBtn" class="btn btn-secondary">Export JSON</button>
+            <button type="button" id="importJsonBtn" class="btn btn-secondary">Import JSON</button>
+            <input type="file" id="importFileInput" accept="application/json,.json" class="sr-only" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-close-modal="settingsModal">Done</button>
+        </div>
+      </div>
     </div>
   </div>
 

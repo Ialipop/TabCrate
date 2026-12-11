@@ -1,268 +1,597 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TabCrate — Local-first browser tab &amp; session manager</title>
-  <meta
-    name="description"
-    content="TabCrate is a local-first browser extension that turns open windows into organized crates—unlimited collections, instant search, and no accounts required."
-  />
-  <link rel="stylesheet" href="style.css" />
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TabCrate — Tame 100+ open tabs without cloud lock-in</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5E6AD2',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#828FFF',
+        'primary-focus': '#5E69D1',
+        'canvas': '#0B0C0E',
+        'surface': '#141518',
+        'surface-1': '#0F1011',
+        'surface-2': '#141518',
+        'surface-3': '#18191A',
+        'surface-4': '#191A1B',
+        'hero-glow': '#1A1D26',
+        'on-surface': '#F7F8F8',
+        'ink': '#F7F8F8',
+        'ink-muted': '#D0D6E0',
+        'ink-subtle': '#8A8F98',
+        'ink-tertiary': '#62666D',
+        'hairline': '#23252A',
+        'hairline-strong': '#34343A',
+        'hairline-tertiary': '#3E3E44',
+        'outline': '#23252A',
+        'success': '#27A644',
+        'on-success': '#2A2A2A',
+        'warning': '#E5A00D',
+        'on-warning': '#0B0C0E',
+        'danger': '#E5484D',
+        'on-danger': '#181818',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'pill': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'xxl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'subhead': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'button': ['"Inter"', 'sans-serif'],
+        'eyebrow': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '1.08', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '1.15', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'display-md': ['32px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '1.55', letterSpacing: '-0.01em', fontWeight: '400' }],
+        'headline': ['18px', { lineHeight: '1.25', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title': ['15px', { lineHeight: '1.3', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'subhead': ['14px', { lineHeight: '1.35', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'body': ['13px', { lineHeight: '1.4', letterSpacing: '-0.05px', fontWeight: '400' }],
+        'body-medium': ['13px', { lineHeight: '1.4', letterSpacing: '-0.05px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '1.35', letterSpacing: '0px', fontWeight: '400' }],
+        'button': ['12px', { lineHeight: '1.2', letterSpacing: '0px', fontWeight: '500' }],
+        'eyebrow': ['12px', { lineHeight: '1.25', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono': ['12px', { lineHeight: '1.35', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'accordion-toggle': '150ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'accordion-toggle': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'accordion-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .hero-radial-bg {
+      background: radial-gradient(65% 440px at 50% 0%, #1A1D26 0%, #0B0C0E 100%);
+    }
+    .browser-frame-shadow {
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+  </style>
 </head>
-<body>
-  <div class="page-container">
-    <!-- 1. Minimal Top Bar -->
-    <header class="top-bar">
-      <a href="#" class="wordmark">
-        <svg class="wordmark-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-          <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
-          <path d="M3.3 7L12 12l8.7-5" />
-          <path d="M12 22V12" />
-        </svg>
-        <span class="wordmark-text">TabCrate</span>
-        <span class="mono-pill">v1.0.0</span>
-      </a>
+<body class="bg-canvas text-ink font-body antialiased selection:bg-primary selection:text-on-primary">
 
-      <nav class="top-nav" aria-label="Primary navigation">
-        <a href="#how-it-works">How It Works</a>
-        <a href="#manual-install">Manual Install</a>
-        <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </nav>
+  <div class="min-h-[1024px] flex flex-col bg-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 1. Sticky Top Navbar (56px height, subtle backdrop blur, 1px bottom border) -->
+    <header class="sticky top-0 z-30 h-14 bg-canvas/85 backdrop-blur-md border-b border-hairline">
+      <div class="max-w-6xl mx-auto h-full px-xl flex items-center justify-between gap-lg">
+        <a href="#" class="flex items-center gap-sm shrink-0">
+          <div class="w-6 h-6 rounded-xs bg-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary text-subhead" aria-hidden="true">inventory_2</span>
+          </div>
+          <span class="font-title text-title text-ink" data-design-text-token="title">TabCrate</span>
+        </a>
+
+        <nav aria-label="Primary Navigation" class="flex items-center gap-xl">
+          <div class="hidden sm:flex items-center gap-xl">
+            <a href="#features" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">Features</a>
+            <a href="#compare" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">Compare</a>
+            <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">GitHub</a>
+          </div>
+          <!-- COMPONENT: button-primary -->
+          <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center h-8 px-md rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-button transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="button">Add to Browser — Free</span>
+          </a>
+        </nav>
+      </div>
     </header>
 
-    <main>
-      <!-- 2. Hero Section -->
-      <section class="section hero">
-        <h1 class="hero-title">Save 50+ open tabs in one click. Zero cloud lock-in.</h1>
-        <p class="hero-subtitle">
-          TabCrate is a local-first browser extension that turns open windows into organized crates—unlimited collections, instant search, and no accounts required.
-        </p>
+    <main class="flex-1">
 
-        <div class="download-bar" role="group" aria-label="Browser extension downloads">
-          <a href="#manual-install" class="dl-btn dl-btn-primary">
-            <span class="dl-btn-main">
-              <span class="dl-browser">Microsoft Edge</span>
-            </span>
-            <span class="dl-sub mono">Edge Add-ons · Ready / Sideload</span>
+      <!-- 2. Hero Section (Centered, subtle radial top-edge glow in #1A1D26) -->
+      <section class="hero-radial-bg pt-xxl pb-xxl px-xl border-b border-hairline">
+        <div class="max-w-6xl mx-auto flex flex-col items-center text-center pt-xl">
+
+          <!-- Pill Badge -->
+          <div class="inline-flex items-center gap-sm px-md py-xs rounded-pill bg-surface-2 border border-hairline mb-xl">
+            <span class="w-2 h-2 rounded-pill bg-success shrink-0" aria-hidden="true"></span>
+            <span class="font-caption text-caption text-ink-muted" data-design-text-token="caption">Local-First · Free &amp; Unlimited</span>
+          </div>
+
+          <!-- Headline (56px, tight -0.02em tracking) -->
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-ink max-w-3xl text-balance mb-lg" data-design-text-token="display-lg">
+            Tame 100+ open tabs without cloud lock-in.
+          </h1>
+
+          <!-- Subheadline (18px, #8A8F98, max-width 600px) -->
+          <p class="font-body text-body-lg text-ink-subtle max-w-xl text-pretty mb-xl" data-design-text-token="body-lg">
+            Save entire browser windows into high-density crates, search everything with ⌘K, and restore sessions in one click. Stored 100% locally—no accounts, no sync paywalls.
+          </p>
+
+          <!-- CTAs -->
+          <div class="flex flex-wrap items-center justify-center gap-md mb-xxl">
+            <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-subhead transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-subhead" aria-hidden="true">download</span>
+              <span data-design-text-token="subhead">Install for Chrome &amp; Edge</span>
+            </a>
+            <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-surface-2 hover:bg-surface-3 border border-hairline hover:border-hairline-strong text-ink font-button text-subhead transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-subhead text-ink-muted" aria-hidden="true">code</span>
+              <span data-design-text-token="subhead">View on GitHub</span>
+            </a>
+          </div>
+
+          <!-- Hero Product Frame (1200px macOS-style dark browser frame showcasing 3-Pane Workspace) -->
+          <div class="w-full max-w-6xl rounded-lg border border-hairline-strong bg-canvas browser-frame-shadow overflow-hidden text-left">
+            <!-- macOS Browser Window Chrome -->
+            <div class="flex items-center justify-between px-lg py-sm bg-surface-2 border-b border-hairline">
+              <div class="flex items-center gap-sm">
+                <span class="w-2.5 h-2.5 rounded-pill bg-hairline-tertiary" aria-hidden="true"></span>
+                <span class="w-2.5 h-2.5 rounded-pill bg-hairline-tertiary" aria-hidden="true"></span>
+                <span class="w-2.5 h-2.5 rounded-pill bg-hairline-tertiary" aria-hidden="true"></span>
+              </div>
+              <div class="px-xl py-xs rounded-xs bg-surface-1 border border-hairline font-mono text-mono text-ink-subtle" data-design-text-token="mono">
+                tabcrate://workspace
+              </div>
+              <div class="w-12" aria-hidden="true"></div>
+            </div>
+
+            <!-- Embedded 3-Pane TabCrate Product UI -->
+            <div class="grid grid-cols-1 lg:grid-cols-[200px_1fr_240px] bg-canvas">
+
+              <!-- Left Sidebar (All Crates, Pinned, muted Tags, ● Local-first · Unlimited) -->
+              <div class="bg-canvas border-b lg:border-b-0 lg:border-r border-hairline flex flex-col justify-between p-md">
+                <div class="flex flex-col gap-md">
+                  <div class="flex items-center justify-between px-xs">
+                    <div class="flex items-center gap-sm">
+                      <span class="w-4 h-4 rounded-xs bg-primary flex items-center justify-center">
+                        <span class="material-symbols-outlined text-on-primary text-caption" aria-hidden="true">inventory_2</span>
+                      </span>
+                      <span class="font-title text-title text-ink" data-design-text-token="title">TabCrate</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between h-7 px-sm rounded-sm bg-surface-2 border border-hairline">
+                    <div class="flex items-center gap-xs">
+                      <span class="material-symbols-outlined text-caption text-ink-subtle" aria-hidden="true">search</span>
+                      <span class="text-caption text-ink-subtle" data-design-text-token="caption">Search</span>
+                    </div>
+                    <kbd class="font-mono text-mono text-ink-subtle" data-design-text-token="mono">⌘K</kbd>
+                  </div>
+
+                  <div class="flex flex-col gap-xs">
+                    <div class="flex items-center justify-between px-sm py-xs rounded-sm bg-surface-2 border border-hairline-strong">
+                      <div class="flex items-center gap-sm">
+                        <span class="material-symbols-outlined text-subhead text-primary" aria-hidden="true">folder_open</span>
+                        <span class="text-body-medium text-ink" data-design-text-token="body-medium">All Crates</span>
+                      </div>
+                      <span class="font-mono text-mono text-ink-subtle" data-design-text-token="mono">14</span>
+                    </div>
+                    <div class="flex items-center gap-sm px-sm py-xs rounded-sm text-caption text-ink-muted">
+                      <span class="material-symbols-outlined text-subhead text-ink-subtle" aria-hidden="true">push_pin</span>
+                      <span data-design-text-token="caption">Pinned</span>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-xs pt-sm border-t border-hairline">
+                    <span class="px-sm font-eyebrow text-eyebrow text-ink-subtle uppercase" data-design-text-token="eyebrow">Tags</span>
+                    <div class="flex items-center gap-sm px-sm py-xs text-caption text-ink-subtle">
+                      <span class="font-mono text-mono" data-design-text-token="mono">#</span>
+                      <span data-design-text-token="caption">infra</span>
+                    </div>
+                    <div class="flex items-center gap-sm px-sm py-xs text-caption text-ink-subtle">
+                      <span class="font-mono text-mono" data-design-text-token="mono">#</span>
+                      <span data-design-text-token="caption">design-systems</span>
+                    </div>
+                    <div class="flex items-center gap-sm px-sm py-xs text-caption text-ink-subtle">
+                      <span class="font-mono text-mono" data-design-text-token="mono">#</span>
+                      <span data-design-text-token="caption">research</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Bottom-left Local-first · Unlimited badge (no email/account login) -->
+                <div class="pt-md mt-lg border-t border-hairline flex items-center gap-sm px-xs">
+                  <span class="w-2 h-2 rounded-pill bg-success shrink-0" aria-hidden="true"></span>
+                  <span class="text-caption text-ink-subtle truncate" data-design-text-token="caption">Local-first · Unlimited</span>
+                </div>
+              </div>
+
+              <!-- Center Crate Canvas (4-column tab cards with clean hostnames) -->
+              <div class="bg-surface-1 flex flex-col min-w-0">
+                <div class="flex items-center justify-between gap-md px-lg py-md border-b border-hairline bg-canvas">
+                  <div class="flex items-center gap-sm">
+                    <span class="font-headline text-headline text-ink" data-design-text-token="headline">All Crates</span>
+                    <span class="font-mono text-mono text-ink-subtle" data-design-text-token="mono">2 crates · 8 tabs</span>
+                  </div>
+                  <div class="flex items-center gap-sm">
+                    <span class="inline-flex items-center gap-xs h-7 px-md rounded-sm bg-surface-2 border border-hairline text-button text-ink" data-design-text-token="button">Save Session</span>
+                    <span class="inline-flex items-center gap-xs h-7 px-md rounded-sm bg-primary text-on-primary text-button" data-design-text-token="button">+ New Crate</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-col divide-y divide-hairline">
+                  <!-- Crate 1 -->
+                  <div class="px-lg py-md">
+                    <div class="flex items-center justify-between pb-sm">
+                      <div class="flex items-center gap-sm">
+                        <span class="material-symbols-outlined text-subhead text-ink-subtle" aria-hidden="true">expand_more</span>
+                        <span class="font-subhead text-subhead text-ink" data-design-text-token="subhead">Dev &amp; Infrastructure</span>
+                        <span class="px-xs rounded-xs bg-surface-2 border border-hairline font-mono text-mono text-ink-subtle" data-design-text-token="mono">4 tabs</span>
+                      </div>
+                      <span class="text-caption text-ink-subtle" data-design-text-token="caption">Open All</span>
+                    </div>
+                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-sm">
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-primary shrink-0" aria-hidden="true">cloud</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">Cloudflare Workers</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">cloudflare.com</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-success shrink-0" aria-hidden="true">terminal</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">Vercel Edge Config</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">vercel.com</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-ink-muted shrink-0" aria-hidden="true">database</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">Postgres Tuning</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">pganalyze.com</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-warning shrink-0" aria-hidden="true">bolt</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">Vite 6 Build API</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">vite.dev</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Crate 2 -->
+                  <div class="px-lg py-md">
+                    <div class="flex items-center justify-between pb-sm">
+                      <div class="flex items-center gap-sm">
+                        <span class="material-symbols-outlined text-subhead text-ink-subtle" aria-hidden="true">expand_more</span>
+                        <span class="font-subhead text-subhead text-ink" data-design-text-token="subhead">Design &amp; UI Craft</span>
+                        <span class="px-xs rounded-xs bg-surface-2 border border-hairline font-mono text-mono text-ink-subtle" data-design-text-token="mono">4 tabs</span>
+                      </div>
+                      <span class="text-caption text-ink-subtle" data-design-text-token="caption">Open All</span>
+                    </div>
+                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-sm">
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-primary shrink-0" aria-hidden="true">palette</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">Linear Tokens</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">linear.app</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-ink-muted shrink-0" aria-hidden="true">code</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">Tailwind Config</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">tailwindcss.com</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-success shrink-0" aria-hidden="true">contrast</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">WCAG 2.2 AA</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">w3.org</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-sm px-md py-sm rounded-sm bg-surface-2 border border-hairline">
+                        <span class="material-symbols-outlined text-subhead text-ink-muted shrink-0" aria-hidden="true">text_fields</span>
+                        <div class="min-w-0">
+                          <p class="text-body-medium text-ink truncate" data-design-text-token="body-medium">Inter Font Spec</p>
+                          <p class="text-caption text-ink-subtle truncate" data-design-text-token="caption">rsms.me</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right-Hand Open Tabs Drawer (with Close tabs after saving & Save All) -->
+              <div class="bg-surface-2 border-t lg:border-t-0 lg:border-l border-hairline flex flex-col">
+                <div class="flex items-center justify-between px-md py-sm border-b border-hairline">
+                  <span class="text-body-medium text-ink" data-design-text-token="body-medium">Open Tabs</span>
+                  <span class="px-sm py-xs rounded-xs bg-primary text-on-primary text-caption" data-design-text-token="caption">Save All</span>
+                </div>
+                <div class="flex items-center justify-between px-md py-xs bg-surface-1 border-b border-hairline">
+                  <span class="text-caption text-ink-subtle" data-design-text-token="caption">Close tabs after saving</span>
+                  <span class="w-3.5 h-3.5 rounded-xs bg-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-on-primary text-caption" aria-hidden="true">check</span>
+                  </span>
+                </div>
+                <div class="p-sm flex flex-col gap-xs">
+                  <div class="flex items-center gap-xs px-sm py-xs rounded-xs bg-surface-3 border border-hairline">
+                    <span class="material-symbols-outlined text-caption text-primary shrink-0" aria-hidden="true">terminal</span>
+                    <span class="text-caption text-ink truncate" data-design-text-token="caption">localhost:5173 — Dev</span>
+                  </div>
+                  <div class="flex items-center gap-xs px-sm py-xs rounded-xs bg-surface-3 border border-hairline">
+                    <span class="material-symbols-outlined text-caption text-ink-muted shrink-0" aria-hidden="true">notifications</span>
+                    <span class="text-caption text-ink truncate" data-design-text-token="caption">GitHub Notifications</span>
+                  </div>
+                  <div class="flex items-center gap-xs px-sm py-xs rounded-xs bg-surface-3 border border-hairline">
+                    <span class="material-symbols-outlined text-caption text-primary shrink-0" aria-hidden="true">inbox</span>
+                    <span class="text-caption text-ink truncate" data-design-text-token="caption">Linear — Inbox (3)</span>
+                  </div>
+                  <div class="flex items-center gap-xs px-sm py-xs rounded-xs bg-surface-3 border border-hairline">
+                    <span class="material-symbols-outlined text-caption text-warning shrink-0" aria-hidden="true">help</span>
+                    <span class="text-caption text-ink truncate" data-design-text-token="caption">SO: ResizeObserver</span>
+                  </div>
+                  <div class="flex items-center gap-xs px-sm py-xs rounded-xs bg-surface-3 border border-hairline">
+                    <span class="material-symbols-outlined text-caption text-success shrink-0" aria-hidden="true">payments</span>
+                    <span class="text-caption text-ink truncate" data-design-text-token="caption">Stripe API Reference</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 3. Asymmetric Bento Feature Grid (Built for Heavy Tab Users) -->
+      <section id="features" class="py-xxl px-xl border-b border-hairline">
+        <div class="max-w-6xl mx-auto py-xl">
+          <div class="mb-xxl">
+            <h2 class="font-display text-display-md text-ink text-balance mb-sm" data-design-text-token="display-md">Built for Heavy Tab Users</h2>
+            <p class="text-body-lg text-ink-subtle max-w-xl" data-design-text-token="body-lg">
+              Every surface is engineered for high-density scanning, instant keyboard navigation, and zero cloud dependencies.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+
+            <!-- Wide Card (2 cols): High-Density 4-Column Crates -->
+            <article class="md:col-span-2 bg-surface-2 border border-hairline rounded-lg p-xl flex flex-col justify-between gap-xl">
+              <div class="bg-canvas border border-hairline rounded-md p-md flex flex-col gap-md">
+                <div class="flex items-center justify-between gap-md pb-sm border-b border-hairline">
+                  <div class="flex items-center gap-sm">
+                    <span class="material-symbols-outlined text-subhead text-ink-subtle" aria-hidden="true">expand_more</span>
+                    <span class="px-sm py-xs rounded-xs bg-surface-2 border border-primary text-body-medium text-ink" data-design-text-token="body-medium">Dev &amp; Infra</span>
+                    <span class="material-symbols-outlined text-caption text-ink-subtle" aria-hidden="true">edit</span>
+                  </div>
+                  <div class="flex items-center gap-xs px-sm py-xs rounded-xs bg-surface-2 border border-hairline">
+                    <span class="material-symbols-outlined text-caption text-ink-subtle" aria-hidden="true">search</span>
+                    <span class="text-caption text-ink-subtle" data-design-text-token="caption">Filter...</span>
+                    <kbd class="font-mono text-mono text-ink-subtle" data-design-text-token="mono">⌘K</kbd>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-sm">
+                  <div class="px-sm py-sm rounded-xs bg-surface-2 border border-hairline text-caption text-ink truncate" data-design-text-token="caption">cloudflare.com</div>
+                  <div class="px-sm py-sm rounded-xs bg-surface-2 border border-hairline text-caption text-ink truncate" data-design-text-token="caption">vercel.com</div>
+                  <div class="px-sm py-sm rounded-xs bg-surface-2 border border-hairline text-caption text-ink truncate" data-design-text-token="caption">pganalyze.com</div>
+                  <div class="px-sm py-sm rounded-xs bg-surface-2 border border-hairline text-caption text-ink truncate" data-design-text-token="caption">vite.dev</div>
+                </div>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline text-ink mb-xs" data-design-text-token="headline">High-Density 4-Column Crates</h3>
+                <p class="text-body text-ink-subtle max-w-prose" data-design-text-token="body">
+                  Scan dozens of tabs at a glance. Group sessions into collapsible crates, rename inline, and filter instantly.
+                </p>
+              </div>
+            </article>
+
+            <!-- Card 2 (1 col): 100% Local & Unlimited -->
+            <article class="bg-surface-2 border border-hairline rounded-lg p-xl flex flex-col justify-between gap-xl">
+              <div class="bg-canvas border border-hairline rounded-md p-md flex flex-col gap-md">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-sm">
+                    <span class="w-2 h-2 rounded-pill bg-success shrink-0" aria-hidden="true"></span>
+                    <span class="text-body-medium text-ink" data-design-text-token="body-medium">Local Storage · Unlimited</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-sm border-t border-hairline">
+                  <span class="font-mono text-mono text-ink-subtle" data-design-text-token="mono">tabcrate-backup.json</span>
+                  <span class="px-sm py-xs rounded-xs bg-surface-2 border border-hairline-strong text-caption text-ink" data-design-text-token="caption">Export JSON</span>
+                </div>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline text-ink mb-xs" data-design-text-token="headline">100% Local &amp; Unlimited</h3>
+                <p class="text-body text-ink-subtle" data-design-text-token="body">
+                  Zero accounts, zero cloud servers, zero crate caps. Your data stays in your browser.
+                </p>
+              </div>
+            </article>
+
+            <!-- Card 3 (1 col): One-Click Session Capture -->
+            <article class="bg-surface-2 border border-hairline rounded-lg p-xl flex flex-col justify-between gap-xl">
+              <div class="bg-canvas border border-hairline rounded-md p-md flex flex-col gap-md">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-sm">
+                    <span class="w-4 h-4 rounded-xs bg-primary flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-on-primary text-caption" aria-hidden="true">check</span>
+                    </span>
+                    <span class="text-caption text-ink" data-design-text-token="caption">Close tabs after saving</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-sm border-t border-hairline">
+                  <span class="font-mono text-mono text-ink-subtle" data-design-text-token="mono">18 open tabs</span>
+                  <span class="px-md py-xs rounded-xs bg-primary text-on-primary text-caption" data-design-text-token="caption">Save All</span>
+                </div>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline text-ink mb-xs" data-design-text-token="headline">One-Click Session Capture</h3>
+                <p class="text-body text-ink-subtle" data-design-text-token="body">
+                  Clear an entire window in one click or cherry-pick tabs from the live Open Tabs drawer.
+                </p>
+              </div>
+            </article>
+
+            <!-- Wide Card (2 cols): Built for Keyboard Speed -->
+            <article class="md:col-span-2 bg-surface-2 border border-hairline rounded-lg p-xl flex flex-col justify-between gap-xl">
+              <div class="bg-canvas border border-hairline rounded-md p-md flex flex-wrap items-center justify-between gap-md">
+                <div class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-subhead text-primary" aria-hidden="true">search</span>
+                  <span class="text-body text-ink-muted" data-design-text-token="body">Jump to crate or tab...</span>
+                </div>
+                <div class="flex items-center gap-sm">
+                  <kbd class="px-md py-xs rounded-xs bg-surface-2 border border-hairline-strong font-mono text-mono text-ink" data-design-text-token="mono">⌘K</kbd>
+                  <kbd class="px-md py-xs rounded-xs bg-surface-2 border border-hairline-strong font-mono text-mono text-ink" data-design-text-token="mono">Enter</kbd>
+                  <kbd class="px-md py-xs rounded-xs bg-surface-2 border border-hairline-strong font-mono text-mono text-ink-subtle" data-design-text-token="mono">Esc</kbd>
+                </div>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline text-ink mb-xs" data-design-text-token="headline">Built for Keyboard Speed</h3>
+                <p class="text-body text-ink-subtle max-w-prose" data-design-text-token="body">
+                  Jump to any saved tab, pin active workspaces, and restore full windows without touching your mouse.
+                </p>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Clean Comparison Table (TabCrate vs. Toby) -->
+      <section id="compare" class="py-xxl px-xl border-b border-hairline">
+        <div class="max-w-4xl mx-auto py-xl">
+          <div class="mb-xl text-center">
+            <h2 class="font-display text-display-md text-ink text-balance mb-sm" data-design-text-token="display-md">TabCrate vs. Toby</h2>
+            <p class="text-body-lg text-ink-subtle" data-design-text-token="body-lg">
+              Built for speed and local ownership—without account gates or free-tier limits.
+            </p>
+          </div>
+
+          <div class="border border-hairline rounded-lg overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-hairline bg-surface-1">
+                  <th class="py-md px-lg text-caption font-medium text-ink-subtle" data-design-text-token="caption">Capability</th>
+                  <th class="py-md px-lg text-subhead text-ink bg-surface-2 border-x border-hairline" data-design-text-token="subhead">TabCrate</th>
+                  <th class="py-md px-lg text-subhead text-ink-subtle" data-design-text-token="subhead">Toby</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline">
+                <tr>
+                  <td class="py-md px-lg text-body text-ink-muted" data-design-text-token="body">Account Required</td>
+                  <td class="py-md px-lg text-body-medium text-ink bg-surface-2 border-x border-hairline" data-design-text-token="body-medium">None (100% Local)</td>
+                  <td class="py-md px-lg text-body text-ink-subtle" data-design-text-token="body">Mandatory Sign-Up</td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg text-body text-ink-muted" data-design-text-token="body">Tab &amp; Crate Limits</td>
+                  <td class="py-md px-lg text-body-medium text-ink bg-surface-2 border-x border-hairline" data-design-text-token="body-medium">Unlimited</td>
+                  <td class="py-md px-lg text-body text-ink-subtle" data-design-text-token="body">Capped on Free Tier</td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg text-body text-ink-muted" data-design-text-token="body">Layout Density</td>
+                  <td class="py-md px-lg text-body-medium text-ink bg-surface-2 border-x border-hairline" data-design-text-token="body-medium">4-Column High-Density Grid</td>
+                  <td class="py-md px-lg text-body text-ink-subtle" data-design-text-token="body">Spaced Cards</td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg text-body text-ink-muted" data-design-text-token="body">Pricing</td>
+                  <td class="py-md px-lg text-body-medium text-ink bg-surface-2 border-x border-hairline" data-design-text-token="body-medium">Free Forever</td>
+                  <td class="py-md px-lg text-body text-ink-subtle" data-design-text-token="body">Paid Team Tiers</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Minimal Closing CTA -->
+      <section id="install" class="py-xxl px-xl">
+        <div class="max-w-3xl mx-auto py-xl flex flex-col items-center text-center gap-lg">
+          <h2 class="font-display text-display-md text-ink text-balance" data-design-text-token="display-md">Reclaim your browser.</h2>
+          <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-subhead transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-subhead" aria-hidden="true">download</span>
+            <span data-design-text-token="subhead">Install for Chrome &amp; Edge</span>
           </a>
-
-          <button
-            type="button"
-            id="chromeDownloadBtn"
-            class="dl-btn dl-btn-secondary"
-            aria-disabled="true"
-            aria-describedby="chromeInlineNote"
-          >
-            <span class="dl-btn-main">
-              <span class="dl-browser">Google Chrome</span>
-              <span class="dl-tag mono">Coming Soon</span>
-            </span>
-            <span class="dl-sub mono">Chrome Web Store · Pending</span>
-          </button>
-
-          <button
-            type="button"
-            id="firefoxDownloadBtn"
-            class="dl-btn dl-btn-secondary"
-            aria-disabled="true"
-          >
-            <span class="dl-btn-main">
-              <span class="dl-browser">Mozilla Firefox</span>
-              <span class="dl-tag mono">Coming Soon</span>
-            </span>
-            <span class="dl-sub mono">Firefox Add-ons · Planned</span>
-          </button>
-        </div>
-
-        <p id="chromeInlineNote" class="inline-note mono hidden" role="status" aria-live="polite">
-          Chrome Web Store listing pending — install manually via Developer Mode below.
-        </p>
-      </section>
-
-      <!-- 3. Functional Wireframe / Schematic Preview -->
-      <section class="section schematic-section" aria-label="TabCrate interface schematic">
-        <div class="section-meta mono">INTERFACE SCHEMATIC · TWO-PANE NEW TAB WORKSPACE</div>
-
-        <div class="schematic-frame">
-          <div class="schematic-topbar">
-            <div class="schematic-topbar-left">
-              <span class="mono schematic-brand">TABCRATE</span>
-              <span class="mono schematic-stat">48 TABS · 3 CRATES · UNLIMITED</span>
-            </div>
-            <div class="schematic-search mono">
-              <span>Search saved tabs...</span>
-              <kbd class="kbd">/</kbd>
-            </div>
-          </div>
-
-          <div class="schematic-body">
-            <!-- Left Pane: Saved Crates -->
-            <div class="schematic-crates">
-              <div class="schematic-crate">
-                <div class="schematic-crate-head">
-                  <span class="schematic-crate-title">Research</span>
-                  <span class="mono schematic-crate-meta">14 TABS · OPEN ALL</span>
-                </div>
-                <div class="schematic-cards">
-                  <div class="schematic-card">
-                    <div class="schematic-card-title">Local-First Software</div>
-                    <div class="schematic-card-url mono">inkandswitch.com/local-first</div>
-                  </div>
-                  <div class="schematic-card">
-                    <div class="schematic-card-title">SQLite in Browser</div>
-                    <div class="schematic-card-url mono">sqlite.org/wasm</div>
-                  </div>
-                  <div class="schematic-card">
-                    <div class="schematic-card-title">Web Storage Limits</div>
-                    <div class="schematic-card-url mono">developer.mozilla.org</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="schematic-crate">
-                <div class="schematic-crate-head">
-                  <span class="schematic-crate-title">Dev Docs</span>
-                  <span class="mono schematic-crate-meta">9 TABS · OPEN ALL</span>
-                </div>
-                <div class="schematic-cards">
-                  <div class="schematic-card">
-                    <div class="schematic-card-title">Manifest V3 Overview</div>
-                    <div class="schematic-card-url mono">developer.chrome.com/docs</div>
-                  </div>
-                  <div class="schematic-card">
-                    <div class="schematic-card-title">Edge Extensions</div>
-                    <div class="schematic-card-url mono">learn.microsoft.com/edge</div>
-                  </div>
-                  <div class="schematic-card">
-                    <div class="schematic-card-title">chrome.storage API</div>
-                    <div class="schematic-card-url mono">developer.chrome.com/storage</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="schematic-crate">
-                <div class="schematic-crate-head">
-                  <span class="schematic-crate-title">Session — Dec 10</span>
-                  <span class="mono schematic-crate-meta">25 TABS · OPEN ALL</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Pane: Live Open Tabs Sidebar -->
-            <aside class="schematic-sidebar" aria-label="Open Tabs sidebar schematic">
-              <div class="schematic-sidebar-head">
-                <span class="mono">OPEN TABS</span>
-                <span class="mono schematic-count">12</span>
-              </div>
-              <div class="schematic-sidebar-action mono">
-                SAVE ALL OPEN TABS
-              </div>
-              <div class="schematic-tab-list">
-                <div class="schematic-tab-row">
-                  <span class="schematic-tab-name">Pull Requests · TabCrate</span>
-                  <span class="schematic-tab-host mono">github.com</span>
-                </div>
-                <div class="schematic-tab-row">
-                  <span class="schematic-tab-name">Cloudflare Pages Docs</span>
-                  <span class="schematic-tab-host mono">developers.cloudflare.com</span>
-                </div>
-                <div class="schematic-tab-row">
-                  <span class="schematic-tab-name">Hacker News</span>
-                  <span class="schematic-tab-host mono">news.ycombinator.com</span>
-                </div>
-                <div class="schematic-tab-row">
-                  <span class="schematic-tab-name">CSS Grid Layout Guide</span>
-                  <span class="schematic-tab-host mono">developer.mozilla.org</span>
-                </div>
-              </div>
-            </aside>
-          </div>
         </div>
       </section>
 
-      <!-- 4. Core Capabilities -->
-      <section class="section" id="how-it-works">
-        <div class="section-meta mono">CORE CAPABILITIES</div>
-        <div class="capabilities-grid">
-          <div class="capability-cell">
-            <div class="capability-index mono">01 /</div>
-            <h2 class="capability-title">Live Window Capture</h2>
-            <p class="capability-desc">
-              Inspects active browser tabs in real time; drag individual tabs into crates or collapse an entire window into a dated session.
-            </p>
-          </div>
-
-          <div class="capability-cell">
-            <div class="capability-index mono">02 /</div>
-            <h2 class="capability-title">Unlimited Local Storage</h2>
-            <p class="capability-desc">
-              Backed by <code>chrome.storage.local</code> with JSON export/import. No 60-tab paywalls, no accounts, and zero telemetry.
-            </p>
-          </div>
-
-          <div class="capability-cell">
-            <div class="capability-index mono">03 /</div>
-            <h2 class="capability-title">Instant Keyboard Recall</h2>
-            <p class="capability-desc">
-              Replaces your New Tab page with fast <kbd class="kbd">/</kbd> search across every saved crate and one-click background tab restoration.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. Manual Sideload Guide -->
-      <section class="section" id="manual-install">
-        <div class="section-meta mono">MANUAL INSTALL · DEVELOPER MODE</div>
-        <h2 class="section-heading">Sideload in Edge or Chrome</h2>
-        <p class="section-lead">
-          Install the unpacked Manifest V3 extension directly from the <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="text-link">Ialipop/TabCrate</a> repository while official store reviews complete.
-        </p>
-
-        <ol class="install-steps">
-          <li class="install-step">
-            <div class="step-num mono">01</div>
-            <div class="step-content">
-              <h3>Clone or download the repository</h3>
-              <p>Fetch the source from GitHub and locate the <code>extension/</code> directory.</p>
-              <pre class="code-block"><code>git clone https://github.com/Ialipop/TabCrate.git</code></pre>
-            </div>
-          </li>
-
-          <li class="install-step">
-            <div class="step-num mono">02</div>
-            <div class="step-content">
-              <h3>Enable Developer Mode</h3>
-              <p>
-                Open <code>edge://extensions</code> in Microsoft Edge or <code>chrome://extensions</code> in Google Chrome, then toggle <strong>Developer mode</strong> on.
-              </p>
-            </div>
-          </li>
-
-          <li class="install-step">
-            <div class="step-num mono">03</div>
-            <div class="step-content">
-              <h3>Load unpacked extension</h3>
-              <p>
-                Click <strong>Load unpacked</strong> and select the <code>TabCrate/extension</code> folder. Open a new tab to launch TabCrate.
-              </p>
-            </div>
-          </li>
-        </ol>
-      </section>
     </main>
 
-    <!-- 6. Minimal Footer -->
-    <footer class="site-footer">
-      <div class="footer-left">TabCrate — Local-first tab &amp; session manager.</div>
-      <div class="footer-right">
-        <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/Ialipop/TabCrate/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/Ialipop/TabCrate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+    <!-- Single-Row Footer -->
+    <footer class="border-t border-hairline px-xl py-lg">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-center gap-md">
+          <span class="font-title text-title text-ink" data-design-text-token="title">TabCrate</span>
+          <span class="text-caption text-ink-subtle" data-design-text-token="caption">Local-first · Zero tracking</span>
+        </div>
+        <div class="flex items-center gap-xl">
+          <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">GitHub</a>
+          <a href="#privacy" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">Privacy</a>
+          <a href="#changelog" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">Changelog</a>
+        </div>
       </div>
     </footer>
+
   </div>
 
-  <script src="script.js"></script>
-</body>
-</html>
+
+
+</body></html>

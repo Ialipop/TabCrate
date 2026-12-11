@@ -1,7 +1,8 @@
 /**
- * TabCrate Extension — Local-first visual tab & session manager (Manifest V3)
- * Uses chrome.storage.local (with one-time localStorage migration),
- * chrome.tabs for live Open Tabs sidebar, and background tab restoration.
+ * TabCrate Extension — 3-Pane Workspace (Manifest V3)
+ * - chrome.storage.local persistence (+ one-time localStorage migration)
+ * - Live Open Tabs right drawer via chrome.tabs
+ * - 4-column crate card grid, left nav rail filters, keyboard navigation
  */
 
 (() => {
@@ -14,23 +15,28 @@
   const HAS_CHROME_TABS =
     typeof chrome !== 'undefined' && Boolean(chrome.tabs && chrome.tabs.query);
 
+  const VALID_THEMES = ['linear', 'oled', 'nord', 'paper'];
+  const TAG_COLORS = ['none', 'blue', 'green', 'amber', 'red', 'purple'];
+
   /* ========================================================================
      Centralized State
      ======================================================================== */
 
   const state = {
     crates: [],
+    theme: 'linear', // 'linear' | 'oled' | 'nord' | 'paper'
     viewMode: 'grid', // 'grid' | 'list'
-    searchQuery: '',
-    sidebarCollapsed: false,
     closeOnSave: false,
+    searchQuery: '',
+    activeFilter: { type: 'all', value: null }, // { type: 'all' | 'pinned' | 'tag', value }
   };
 
   let openTabs = [];
   let activeTargetCrateId = null;
   let pendingImportCrates = null;
-  let draggedCardRef = null; // { crateId, cardId }
-  let draggedOpenTabRef = null; // { tabId, title, url, favIconUrl }
+  let draggedCardRef = null;
+  let draggedOpenTabRef = null;
+  let selectedCardId = null;
   let toastTimer = null;
 
   /* ========================================================================
@@ -38,28 +44,29 @@
      ======================================================================== */
 
   const els = {
-    board: document.getElementById('board'),
+    cratesContainer: document.getElementById('cratesContainer'),
+    workspaceHeading: document.getElementById('workspaceHeading'),
     statsText: document.getElementById('statsText'),
     searchInput: document.getElementById('searchInput'),
     searchShortcutHint: document.getElementById('searchShortcutHint'),
     clearSearchBtn: document.getElementById('clearSearchBtn'),
-    viewGridBtn: document.getElementById('viewGridBtn'),
-    viewListBtn: document.getElementById('viewListBtn'),
-    newCollectionBtn: document.getElementById('newCollectionBtn'),
-    exportJsonBtn: document.getElementById('exportJsonBtn'),
-    importJsonBtn: document.getElementById('importJsonBtn'),
-    importFileInput: document.getElementById('importFileInput'),
-    toggleSidebarHeaderBtn: document.getElementById('toggleSidebarHeaderBtn'),
-    headerOpenTabsCount: document.getElementById('headerOpenTabsCount'),
-    toast: document.getElementById('toast'),
 
-    // Open Tabs Sidebar
-    openTabsSidebar: document.getElementById('openTabsSidebar'),
-    collapseSidebarBtn: document.getElementById('collapseSidebarBtn'),
+    railNewTagBtn: document.getElementById('railNewTagBtn'),
+    openSettingsBtn: document.getElementById('openSettingsBtn'),
+    toggleCollapseAllBtn: document.getElementById('toggleCollapseAllBtn'),
+    collapseAllLabel: document.getElementById('collapseAllLabel'),
+    toggleViewBtn: document.getElementById('toggleViewBtn'),
+    viewLabel: document.getElementById('viewLabel'),
+    saveSessionBtn: document.getElementById('saveSessionBtn'),
+    newCollectionBtn: document.getElementById('newCollectionBtn'),
+
     openTabsCountPill: document.getElementById('openTabsCountPill'),
     saveAllOpenTabsBtn: document.getElementById('saveAllOpenTabsBtn'),
+    removeDuplicatesBtn: document.getElementById('removeDuplicatesBtn'),
     closeOnSaveToggle: document.getElementById('closeOnSaveToggle'),
     openTabsList: document.getElementById('openTabsList'),
+
+    toast: document.getElementById('toast'),
 
     // Modals
     addLinkModal: document.getElementById('addLinkModal'),
@@ -78,6 +85,12 @@
     collectionTitleInput: document.getElementById('collectionTitleInput'),
     collectionTitleError: document.getElementById('collectionTitleError'),
 
+    settingsModal: document.getElementById('settingsModal'),
+    themeSelect: document.getElementById('themeSelect'),
+    exportJsonBtn: document.getElementById('exportJsonBtn'),
+    importJsonBtn: document.getElementById('importJsonBtn'),
+    importFileInput: document.getElementById('importFileInput'),
+
     importModeModal: document.getElementById('importModeModal'),
     importSummaryText: document.getElementById('importSummaryText'),
     importMergeBtn: document.getElementById('importMergeBtn'),
@@ -85,7 +98,7 @@
   };
 
   /* ========================================================================
-     Utilities & Security (XSS Protection & URL Validation)
+     Utilities & Security
      ======================================================================== */
 
   function generateId(prefix = 'id') {
@@ -152,10 +165,7 @@
 
   function formatDisplayUrl(urlHref) {
     try {
-      const parsed = new URL(urlHref);
-      const host = parsed.hostname.replace(/^www\./, '');
-      const path = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '';
-      return `${host}${path}${parsed.search}`;
+      return new URL(urlHref).hostname.replace(/^www\./, '');
     } catch {
       return urlHref;
     }
@@ -191,7 +201,7 @@
   }
 
   /* ========================================================================
-     Storage (chrome.storage.local + One-Time localStorage Migration)
+     Storage & Seed Data
      ======================================================================== */
 
   function createSeedData() {
@@ -200,6 +210,8 @@
         id: generateId('crate'),
         title: 'Getting Started',
         collapsed: false,
+        pinned: true,
+        colorTag: 'blue',
         cards: [
           {
             id: generateId('card'),
@@ -217,6 +229,12 @@
             id: generateId('card'),
             title: 'Hacker News',
             url: 'https://news.ycombinator.com/',
+            createdAt: Date.now(),
+          },
+          {
+            id: generateId('card'),
+            title: 'Chrome Extensions MV3',
+            url: 'https://developer.chrome.com/docs/extensions/mv3/',
             createdAt: Date.now(),
           },
         ],
@@ -252,10 +270,13 @@
         }
       }
 
+      const colorTag = TAG_COLORS.includes(rawCrate.colorTag) ? rawCrate.colorTag : 'none';
       cleaned.push({
         id: typeof rawCrate.id === 'string' && rawCrate.id ? rawCrate.id : generateId('crate'),
         title,
         collapsed: Boolean(rawCrate.collapsed),
+        pinned: Boolean(rawCrate.pinned),
+        colorTag,
         cards,
       });
     }
@@ -266,8 +287,8 @@
   function buildStoragePayload() {
     return {
       version: 1,
+      theme: state.theme,
       viewMode: state.viewMode,
-      sidebarCollapsed: state.sidebarCollapsed,
       closeOnSave: state.closeOnSave,
       crates: state.crates,
     };
@@ -294,8 +315,8 @@
 
   function applyLoadedPayload(parsed) {
     state.crates = sanitizeCrates(parsed.crates);
+    state.theme = VALID_THEMES.includes(parsed.theme) ? parsed.theme : 'linear';
     state.viewMode = parsed.viewMode === 'list' ? 'list' : 'grid';
-    state.sidebarCollapsed = Boolean(parsed.sidebarCollapsed);
     state.closeOnSave = Boolean(parsed.closeOnSave);
   }
 
@@ -310,7 +331,6 @@
           return;
         }
 
-        // Automatic one-time migration from localStorage if data exists
         if (!result[MIGRATION_FLAG_KEY]) {
           let localRaw = null;
           try {
@@ -344,7 +364,6 @@
       return;
     }
 
-    // Fallback when previewed outside extension context
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -355,50 +374,90 @@
         }
       }
     } catch {
-      // Ignore parse error and fall through to seed
+      // Ignore and seed
     }
     state.crates = createSeedData();
     await saveState();
   }
 
   /* ========================================================================
-     Rendering: Main Board & Crates
+     Preferences & Navigation UI
+     ======================================================================== */
+
+  function applyPreferencesUI() {
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.dataset.view = state.viewMode;
+    els.themeSelect.value = state.theme;
+    els.closeOnSaveToggle.checked = state.closeOnSave;
+
+    const isGrid = state.viewMode === 'grid';
+    els.viewLabel.textContent = isGrid ? '4-Col Grid' : 'List View';
+    els.toggleViewBtn.classList.toggle('active', isGrid);
+
+    const allCollapsed =
+      state.crates.length > 0 && state.crates.every((crate) => crate.collapsed);
+    els.collapseAllLabel.textContent = allCollapsed ? 'Expand all' : 'Collapse all';
+  }
+
+  function updateRailNavUI() {
+    document.querySelectorAll('[data-filter-view]').forEach((btn) => {
+      const isActive =
+        state.activeFilter.type === btn.dataset.filterView;
+      btn.classList.toggle('active', isActive);
+    });
+
+    document.querySelectorAll('[data-filter-tag]').forEach((btn) => {
+      const isActive =
+        state.activeFilter.type === 'tag' &&
+        state.activeFilter.value === btn.dataset.filterTag;
+      btn.classList.toggle('active', isActive);
+    });
+
+    if (state.activeFilter.type === 'pinned') {
+      els.workspaceHeading.textContent = 'Pinned Crates';
+    } else if (state.activeFilter.type === 'tag') {
+      const label = state.activeFilter.value || '';
+      els.workspaceHeading.textContent = `${label.charAt(0).toUpperCase() + label.slice(1)} Tag`;
+    } else {
+      els.workspaceHeading.textContent = 'All Crates';
+    }
+  }
+
+  /* ========================================================================
+     Rendering: Center Crate Canvas
      ======================================================================== */
 
   const FALLBACK_GLOBE_SVG = `
-    <svg class="card-favicon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg class="favicon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="10"></circle>
       <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
       <path d="M2 12h20"></path>
     </svg>
   `;
 
+  function getOrderedCrates() {
+    const pinned = state.crates.filter((c) => c.pinned);
+    const unpinned = state.crates.filter((c) => !c.pinned);
+    let ordered = [...pinned, ...unpinned];
+
+    if (state.activeFilter.type === 'pinned') {
+      ordered = ordered.filter((c) => c.pinned);
+    } else if (state.activeFilter.type === 'tag') {
+      ordered = ordered.filter((c) => c.colorTag === state.activeFilter.value);
+    }
+    return ordered;
+  }
+
   function updateStatsBadge() {
     const totalCrates = state.crates.length;
     const totalTabs = state.crates.reduce((sum, c) => sum + c.cards.length, 0);
-    const tabLabel = totalTabs === 1 ? 'tab' : 'tabs';
-    const crateLabel = totalCrates === 1 ? 'crate' : 'crates';
-    els.statsText.textContent = `${totalTabs} ${tabLabel} • ${totalCrates} ${crateLabel}`;
-  }
-
-  function updateViewToggleUI() {
-    const isGrid = state.viewMode === 'grid';
-    els.viewGridBtn.classList.toggle('active', isGrid);
-    els.viewGridBtn.setAttribute('aria-pressed', String(isGrid));
-    els.viewListBtn.classList.toggle('active', !isGrid);
-    els.viewListBtn.setAttribute('aria-pressed', String(!isGrid));
-  }
-
-  function updateSidebarVisibilityUI() {
-    els.openTabsSidebar.classList.toggle('collapsed', state.sidebarCollapsed);
-    els.toggleSidebarHeaderBtn.setAttribute('aria-expanded', String(!state.sidebarCollapsed));
-    els.closeOnSaveToggle.checked = state.closeOnSave;
+    els.statsText.textContent = `${totalCrates} ${totalCrates === 1 ? 'Crate' : 'Crates'} · ${totalTabs} ${totalTabs === 1 ? 'tab' : 'tabs'}`;
   }
 
   function render() {
+    applyPreferencesUI();
+    updateRailNavUI();
     updateStatsBadge();
-    updateViewToggleUI();
-    updateSidebarVisibilityUI();
 
     const query = state.searchQuery.trim().toLowerCase();
     const isSearching = query.length > 0;
@@ -406,25 +465,25 @@
     els.clearSearchBtn.classList.toggle('hidden', !isSearching);
     els.searchShortcutHint.classList.toggle('hidden', isSearching);
 
+    const orderedCrates = getOrderedCrates();
+
     if (state.crates.length === 0) {
-      els.board.innerHTML = `
+      els.cratesContainer.innerHTML = `
         <div class="board-empty">
-          <h2>Your TabCrate is empty</h2>
-          <p>Create a collection or drag open tabs from the right sidebar to get started.</p>
-          <button type="button" class="btn btn-primary" id="emptyNewCrateBtn">+ New Collection</button>
+          <h2>No crates yet</h2>
+          <p>Drop open tabs from the right drawer or create your first crate.</p>
+          <button type="button" class="btn btn-primary" id="emptyNewCrateBtn">+ New Crate</button>
         </div>
       `;
       const emptyBtn = document.getElementById('emptyNewCrateBtn');
-      if (emptyBtn) {
-        emptyBtn.addEventListener('click', openNewCollectionModal);
-      }
+      if (emptyBtn) emptyBtn.addEventListener('click', openNewCollectionModal);
       return;
     }
 
     const fragment = document.createDocumentFragment();
     let visibleCratesCount = 0;
 
-    for (const crate of state.crates) {
+    for (const crate of orderedCrates) {
       const filteredCards = isSearching
         ? crate.cards.filter(
             (card) =>
@@ -441,81 +500,147 @@
       fragment.appendChild(createCrateElement(crate, filteredCards, isSearching));
     }
 
-    els.board.innerHTML = '';
+    els.cratesContainer.innerHTML = '';
 
-    if (isSearching && visibleCratesCount === 0) {
-      els.board.innerHTML = `
+    if (visibleCratesCount === 0) {
+      const emptyMsg = isSearching
+        ? `No saved tabs matched "${escapeHTML(state.searchQuery.trim())}".`
+        : 'No crates match this filter yet.';
+      els.cratesContainer.innerHTML = `
         <div class="board-empty">
-          <h2>No matching tabs</h2>
-          <p>No saved tabs matched "${escapeHTML(state.searchQuery.trim())}".</p>
-          <button type="button" class="btn btn-secondary" id="emptyClearSearchBtn">Clear Search</button>
+          <h2>Nothing here</h2>
+          <p>${emptyMsg}</p>
+          <button type="button" class="btn btn-secondary" id="emptyResetBtn">Show All Crates</button>
         </div>
       `;
-      const clearBtn = document.getElementById('emptyClearSearchBtn');
-      if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
+      const resetBtn = document.getElementById('emptyResetBtn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
           state.searchQuery = '';
           els.searchInput.value = '';
+          state.activeFilter = { type: 'all', value: null };
+          selectedCardId = null;
           render();
         });
       }
       return;
     }
 
-    els.board.appendChild(fragment);
+    els.cratesContainer.appendChild(fragment);
   }
 
   function createCrateElement(crate, visibleCards, isSearching) {
     const section = document.createElement('section');
     const isCollapsed = !isSearching && crate.collapsed;
-    section.className = `crate${isCollapsed ? ' collapsed' : ''}`;
+    section.className = `crate-section${isCollapsed ? ' collapsed' : ''}`;
     section.dataset.crateId = crate.id;
 
-    const count = visibleCards.length;
-    const countLabel = `${count} ${count === 1 ? 'tab' : 'tabs'}`;
+    const countLabel = `${visibleCards.length} ${visibleCards.length === 1 ? 'tab' : 'tabs'}`;
+    const colorTag = crate.colorTag || 'none';
 
     section.innerHTML = `
       <div class="crate-header">
         <div class="crate-header-left">
-          <button type="button" class="crate-toggle-btn" title="${isCollapsed ? 'Expand crate' : 'Collapse crate'}" aria-expanded="${String(!isCollapsed)}">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
+          <button type="button" class="crate-chevron-btn" title="${isCollapsed ? 'Expand crate' : 'Collapse crate'}" aria-expanded="${String(!isCollapsed)}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
             </svg>
           </button>
+
+          <div class="crate-tag-anchor">
+            <button type="button" class="crate-tag-btn" title="Set color tag" aria-label="Set crate color tag">
+              <span class="tag-dot" data-color="${escapeHTML(colorTag)}"></span>
+            </button>
+            <div class="tag-popover hidden" role="menu" aria-label="Color tags">
+              ${TAG_COLORS.map(
+                (color) => `
+                  <button type="button" class="tag-swatch-btn" data-tag-color="${color}" title="${color === 'none' ? 'No tag' : color}">
+                    <span class="tag-dot" data-color="${color}"></span>
+                  </button>
+                `
+              ).join('')}
+            </div>
+          </div>
+
           <h2 class="crate-title" title="Click to rename">${escapeHTML(crate.title)}</h2>
           <span class="crate-count-pill">${escapeHTML(countLabel)}</span>
         </div>
+
         <div class="crate-actions">
-          <button type="button" class="btn btn-ghost" data-action="add-link">+ Add Link</button>
-          <button type="button" class="btn btn-ghost" data-action="bulk-paste">Bulk Paste</button>
-          <button type="button" class="btn btn-ghost" data-action="open-all">Open All</button>
-          <button type="button" class="btn btn-danger-ghost" data-action="delete-crate">Delete Crate</button>
+          <button type="button" class="btn-crate-action${crate.pinned ? ' active' : ''}" data-action="pin-crate" title="${crate.pinned ? 'Unpin crate' : 'Pin crate'}">
+            <span>${crate.pinned ? 'Pinned' : 'Pin'}</span>
+          </button>
+          <button type="button" class="btn-crate-action" data-action="open-all" title="Open all in background tabs">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6" />
+              <path d="M10 14 21 3" />
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            </svg>
+            <span>Open All</span>
+          </button>
+          <button type="button" class="btn-crate-action" data-action="add-link" title="Add link">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M12 5v14" />
+            </svg>
+            <span>Add</span>
+          </button>
+          <button type="button" class="btn-crate-action" data-action="bulk-paste" title="Bulk paste URLs">
+            <span>Bulk</span>
+          </button>
+          <button type="button" class="btn-crate-action btn-crate-danger" data-action="delete-crate" title="Delete crate">
+            <span>&times;</span>
+          </button>
         </div>
       </div>
       <div class="crate-body"></div>
     `;
 
-    section.querySelector('.crate-toggle-btn').addEventListener('click', () => {
+    section.querySelector('.crate-chevron-btn').addEventListener('click', () => {
       toggleCrateCollapse(crate.id);
+    });
+
+    const tagBtn = section.querySelector('.crate-tag-btn');
+    const tagPopover = section.querySelector('.tag-popover');
+    tagBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const wasHidden = tagPopover.classList.contains('hidden');
+      closeAllPopovers();
+      if (wasHidden) tagPopover.classList.remove('hidden');
+    });
+
+    tagPopover.querySelectorAll('.tag-swatch-btn').forEach((swatch) => {
+      swatch.addEventListener('click', (e) => {
+        e.stopPropagation();
+        crate.colorTag = swatch.dataset.tagColor || 'none';
+        closeAllPopovers();
+        saveState();
+        render();
+      });
     });
 
     const titleEl = section.querySelector('.crate-title');
     titleEl.addEventListener('click', () => startInlineRename(crate.id, titleEl));
 
+    section.querySelector('[data-action="pin-crate"]').addEventListener('click', () => {
+      crate.pinned = !crate.pinned;
+      saveState();
+      render();
+      showToast(crate.pinned ? `Pinned "${crate.title}"` : `Unpinned "${crate.title}"`);
+    });
+    section.querySelector('[data-action="open-all"]').addEventListener('click', () => {
+      openAllInCrate(crate.id);
+    });
     section.querySelector('[data-action="add-link"]').addEventListener('click', () => {
       openAddLinkModal(crate.id);
     });
     section.querySelector('[data-action="bulk-paste"]').addEventListener('click', () => {
       openBulkPasteModal(crate.id);
     });
-    section.querySelector('[data-action="open-all"]').addEventListener('click', () => {
-      openAllInCrate(crate.id);
-    });
     section.querySelector('[data-action="delete-crate"]').addEventListener('click', () => {
       deleteCrate(crate.id);
     });
 
-    // Crate-level drag-and-drop (handles both card moves and open-tab sidebar drops)
     section.addEventListener('dragover', (e) => {
       if (!draggedCardRef && !draggedOpenTabRef) return;
       e.preventDefault();
@@ -544,12 +669,12 @@
 
     const bodyEl = section.querySelector('.crate-body');
     if (visibleCards.length === 0) {
-      bodyEl.innerHTML = `<div class="crate-empty">No links in this crate yet. Click "+ Add Link" or drag open tabs here.</div>`;
+      bodyEl.innerHTML = `<div class="crate-empty-hint">Drop tabs here or click + Add to save a link.</div>`;
     } else {
       const grid = document.createElement('div');
-      grid.className = `cards-grid${state.viewMode === 'list' ? ' list-view' : ''}`;
+      grid.className = 'cards-grid-4';
       for (const card of visibleCards) {
-        grid.appendChild(createCardElement(crate.id, card));
+        grid.appendChild(createTabCardElement(crate.id, card));
       }
       bodyEl.appendChild(grid);
     }
@@ -557,12 +682,13 @@
     return section;
   }
 
-  function createCardElement(crateId, card) {
+  function createTabCardElement(crateId, card) {
     const cardEl = document.createElement('article');
-    cardEl.className = 'tab-card';
+    cardEl.className = `tab-card${selectedCardId === card.id ? ' kb-selected' : ''}`;
     cardEl.draggable = true;
     cardEl.dataset.cardId = card.id;
     cardEl.dataset.crateId = crateId;
+    cardEl.dataset.url = card.url;
     cardEl.setAttribute('tabindex', '0');
     cardEl.setAttribute('role', 'link');
     cardEl.setAttribute('aria-label', `${card.title} (${formatDisplayUrl(card.url)})`);
@@ -574,39 +700,38 @@
     const faviconUrl = isSafeFaviconUrl(card.favIconUrl) ? card.favIconUrl : googleFavicon;
 
     cardEl.innerHTML = `
-      <div class="card-main">
-        <div class="card-favicon-wrap">
-          ${
-            faviconUrl
-              ? `<img class="card-favicon" src="${escapeHTML(faviconUrl)}" alt="" loading="lazy" />`
-              : FALLBACK_GLOBE_SVG
-          }
-        </div>
-        <div class="card-text">
-          <div class="card-title" title="${escapeHTML(card.title)}">${escapeHTML(card.title)}</div>
-          <div class="card-url" title="${escapeHTML(card.url)}">${escapeHTML(formatDisplayUrl(card.url))}</div>
-        </div>
+      <div class="favicon-frame">
+        ${
+          faviconUrl
+            ? `<img class="favicon-img" src="${escapeHTML(faviconUrl)}" alt="" loading="lazy" />`
+            : FALLBACK_GLOBE_SVG
+        }
       </div>
-      <div class="card-footer">
-        <button type="button" class="copy-url-btn" title="Copy URL to clipboard">Copy URL</button>
+      <div class="tab-card-text">
+        <div class="tab-card-title" title="${escapeHTML(card.title)}">${escapeHTML(card.title)}</div>
+        <div class="tab-card-url" title="${escapeHTML(card.url)}">${escapeHTML(formatDisplayUrl(card.url))}</div>
       </div>
-      <button type="button" class="delete-card-btn" title="Remove link" aria-label="Remove ${escapeHTML(card.title)}">&times;</button>
+      <div class="tab-card-actions">
+        <button type="button" class="card-mini-btn copy-url-btn" title="Copy URL" aria-label="Copy URL">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          </svg>
+        </button>
+        <button type="button" class="card-mini-btn delete" title="Remove link" aria-label="Remove ${escapeHTML(card.title)}">&times;</button>
+      </div>
     `;
 
-    const imgEl = cardEl.querySelector('.card-favicon');
+    const imgEl = cardEl.querySelector('.favicon-img');
     if (imgEl) {
       imgEl.addEventListener('error', () => {
-        const wrap = imgEl.parentElement;
-        if (wrap) {
-          wrap.innerHTML = FALLBACK_GLOBE_SVG;
-        }
+        const frame = imgEl.parentElement;
+        if (frame) frame.innerHTML = FALLBACK_GLOBE_SVG;
       });
     }
 
     cardEl.addEventListener('click', (e) => {
-      if (e.target.closest('.copy-url-btn') || e.target.closest('.delete-card-btn')) {
-        return;
-      }
+      if (e.target.closest('.card-mini-btn')) return;
       openTab(card.url, true);
     });
 
@@ -622,13 +747,11 @@
       copyUrlToClipboard(card.url, copyBtn);
     });
 
-    const deleteBtn = cardEl.querySelector('.delete-card-btn');
-    deleteBtn.addEventListener('click', (e) => {
+    cardEl.querySelector('.card-mini-btn.delete').addEventListener('click', (e) => {
       e.stopPropagation();
       deleteCard(crateId, card.id);
     });
 
-    // HTML5 Drag & Drop (card reordering + receiving open tabs from sidebar)
     cardEl.addEventListener('dragstart', (e) => {
       draggedCardRef = { crateId, cardId: card.id };
       draggedOpenTabRef = null;
@@ -677,13 +800,13 @@
   }
 
   /* ========================================================================
-     Live Open Tabs Sidebar (chrome.tabs)
+     Right-Hand Open Tabs Drawer (chrome.tabs)
      ======================================================================== */
 
   async function refreshOpenTabs() {
     if (!HAS_CHROME_TABS) {
       openTabs = [];
-      renderOpenTabsSidebar();
+      renderOpenTabsDrawer();
       return;
     }
 
@@ -704,24 +827,23 @@
         return Boolean(normalizeUrl(rawUrl));
       });
 
-      renderOpenTabsSidebar();
+      renderOpenTabsDrawer();
     } catch (err) {
       console.error('Failed to query open tabs:', err);
     }
   }
 
-  function renderOpenTabsSidebar() {
+  function renderOpenTabsDrawer() {
     const count = openTabs.length;
-    els.openTabsCountPill.textContent = String(count);
-    els.headerOpenTabsCount.textContent = String(count);
+    els.openTabsCountPill.textContent = `${count} ${count === 1 ? 'tab' : 'tabs'}`;
 
     if (!HAS_CHROME_TABS) {
-      els.openTabsList.innerHTML = `<div class="open-tabs-empty">Open Tabs sidebar is active when loaded as a Chrome/Edge extension.</div>`;
+      els.openTabsList.innerHTML = `<div class="drawer-empty">Open Tabs syncs live when loaded as a Chrome or Edge extension.</div>`;
       return;
     }
 
     if (count === 0) {
-      els.openTabsList.innerHTML = `<div class="open-tabs-empty">No other web tabs open in this window.</div>`;
+      els.openTabsList.innerHTML = `<div class="drawer-empty">No other web tabs open in this window.</div>`;
       return;
     }
 
@@ -744,52 +866,71 @@
       item.title = `${title}\n${validUrl}`;
 
       item.innerHTML = `
-        <div class="card-favicon-wrap">
-          ${
-            faviconUrl
-              ? `<img class="card-favicon" src="${escapeHTML(faviconUrl)}" alt="" loading="lazy" />`
-              : FALLBACK_GLOBE_SVG
-          }
+        <div class="open-tab-left">
+          <div class="favicon-frame">
+            ${
+              faviconUrl
+                ? `<img class="favicon-img" src="${escapeHTML(faviconUrl)}" alt="" loading="lazy" />`
+                : FALLBACK_GLOBE_SVG
+            }
+          </div>
+          <span class="open-tab-title">${escapeHTML(title)}</span>
         </div>
-        <div class="open-tab-text">
-          <div class="open-tab-title">${escapeHTML(title)}</div>
-          <div class="open-tab-url">${escapeHTML(formatDisplayUrl(validUrl))}</div>
+        <div class="open-tab-actions">
+          <button type="button" class="open-tab-btn save" title="Save to top crate" aria-label="Save ${escapeHTML(title)}">+</button>
+          <button type="button" class="open-tab-btn close" title="Close browser tab" aria-label="Close ${escapeHTML(title)}">&times;</button>
         </div>
-        <button type="button" class="open-tab-close-btn" title="Close browser tab" aria-label="Close ${escapeHTML(title)}">&times;</button>
       `;
 
-      const imgEl = item.querySelector('.card-favicon');
+      const imgEl = item.querySelector('.favicon-img');
       if (imgEl) {
         imgEl.addEventListener('error', () => {
-          const wrap = imgEl.parentElement;
-          if (wrap) wrap.innerHTML = FALLBACK_GLOBE_SVG;
+          const frame = imgEl.parentElement;
+          if (frame) frame.innerHTML = FALLBACK_GLOBE_SVG;
         });
       }
 
-      // Click to focus that browser tab
       item.addEventListener('click', (e) => {
-        if (e.target.closest('.open-tab-close-btn')) return;
+        if (e.target.closest('.open-tab-btn')) return;
         if (typeof tab.id === 'number' && HAS_CHROME_TABS) {
           chrome.tabs.update(tab.id, { active: true });
         }
       });
 
-      // Close browser tab button
-      item.querySelector('.open-tab-close-btn').addEventListener('click', (e) => {
+      const tabPayload = {
+        tabId: tab.id,
+        title,
+        url: validUrl,
+        favIconUrl: isSafeFaviconUrl(tab.favIconUrl) ? tab.favIconUrl : undefined,
+      };
+
+      item.querySelector('.open-tab-btn.save').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const ordered = getOrderedCrates();
+        let targetCrate = ordered[0];
+        if (!targetCrate) {
+          targetCrate = {
+            id: generateId('crate'),
+            title: 'Saved Tabs',
+            collapsed: false,
+            pinned: false,
+            colorTag: 'none',
+            cards: [],
+          };
+          state.crates.unshift(targetCrate);
+        }
+        await saveOpenTabToCrate(tabPayload, targetCrate.id, null);
+      });
+
+      item.querySelector('.open-tab-btn.close').addEventListener('click', (e) => {
         e.stopPropagation();
         if (typeof tab.id === 'number' && HAS_CHROME_TABS) {
           chrome.tabs.remove(tab.id);
         }
       });
 
-      // Drag open tab into any crate
       item.addEventListener('dragstart', (e) => {
-        draggedOpenTabRef = {
-          tabId: tab.id,
-          title,
-          url: validUrl,
-          favIconUrl: isSafeFaviconUrl(tab.favIconUrl) ? tab.favIconUrl : undefined,
-        };
+        draggedOpenTabRef = tabPayload;
         draggedCardRef = null;
         item.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'copy';
@@ -803,6 +944,39 @@
 
     els.openTabsList.innerHTML = '';
     els.openTabsList.appendChild(fragment);
+  }
+
+  async function removeDuplicateOpenTabs() {
+    if (!HAS_CHROME_TABS || openTabs.length === 0) {
+      showToast('No duplicate open tabs found');
+      return;
+    }
+
+    const seenUrls = new Set();
+    const duplicateIds = [];
+
+    for (const tab of openTabs) {
+      const validUrl = normalizeUrl(tab.url || tab.pendingUrl || '');
+      if (!validUrl) continue;
+      if (seenUrls.has(validUrl)) {
+        if (typeof tab.id === 'number') duplicateIds.push(tab.id);
+      } else {
+        seenUrls.add(validUrl);
+      }
+    }
+
+    if (duplicateIds.length === 0) {
+      showToast('No duplicate open tabs found');
+      return;
+    }
+
+    try {
+      await chrome.tabs.remove(duplicateIds);
+      showToast(`Closed ${duplicateIds.length} duplicate ${duplicateIds.length === 1 ? 'tab' : 'tabs'}`);
+    } catch (err) {
+      console.error('Failed to close duplicate tabs:', err);
+      showToast('Could not close duplicate tabs');
+    }
   }
 
   async function saveOpenTabToCrate(tabData, targetCrateId, targetCardId) {
@@ -882,6 +1056,8 @@
       id: generateId('crate'),
       title: sessionTitle,
       collapsed: false,
+      pinned: false,
+      colorTag: 'none',
       cards,
     });
 
@@ -940,12 +1116,9 @@
     }
 
     if (copied) {
-      buttonEl.textContent = 'Copied!';
       buttonEl.classList.add('copied');
-      setTimeout(() => {
-        buttonEl.textContent = 'Copy URL';
-        buttonEl.classList.remove('copied');
-      }, 1400);
+      showToast('Copied URL');
+      setTimeout(() => buttonEl.classList.remove('copied'), 1200);
     } else {
       showToast('Unable to copy URL');
     }
@@ -967,7 +1140,7 @@
     input.type = 'text';
     input.className = 'crate-title-input';
     input.value = crate.title;
-    input.setAttribute('aria-label', 'Rename collection');
+    input.setAttribute('aria-label', 'Rename crate');
 
     let finished = false;
     const commit = (save) => {
@@ -1039,6 +1212,7 @@
     const crate = state.crates.find((c) => c.id === crateId);
     if (!crate) return;
     crate.cards = crate.cards.filter((c) => c.id !== cardId);
+    if (selectedCardId === cardId) selectedCardId = null;
     saveState();
     render();
   }
@@ -1071,10 +1245,39 @@
   }
 
   /* ========================================================================
-     Modals
+     Keyboard Navigation
      ======================================================================== */
 
+  function moveKeyboardSelection(direction) {
+    const cards = Array.from(
+      els.cratesContainer.querySelectorAll('.crate-section:not(.collapsed) .tab-card')
+    );
+    if (cards.length === 0) return;
+
+    let currentIndex = cards.findIndex((c) => c.dataset.cardId === selectedCardId);
+    if (currentIndex === -1) {
+      currentIndex = direction > 0 ? 0 : cards.length - 1;
+    } else {
+      currentIndex = (currentIndex + direction + cards.length) % cards.length;
+    }
+
+    cards.forEach((c) => c.classList.remove('kb-selected'));
+    const nextCard = cards[currentIndex];
+    selectedCardId = nextCard.dataset.cardId;
+    nextCard.classList.add('kb-selected');
+    nextCard.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* ========================================================================
+     Popovers & Modals
+     ======================================================================== */
+
+  function closeAllPopovers() {
+    document.querySelectorAll('.tag-popover').forEach((p) => p.classList.add('hidden'));
+  }
+
   function openModal(modalEl, focusEl) {
+    closeAllPopovers();
     modalEl.classList.remove('hidden');
     if (focusEl) {
       requestAnimationFrame(() => focusEl.focus());
@@ -1156,13 +1359,13 @@
         const sanitized = sanitizeCrates(rawCrates);
 
         if (sanitized.length === 0) {
-          showToast('No valid collections found in JSON file');
+          showToast('No valid crates found in JSON file');
           return;
         }
 
         pendingImportCrates = sanitized;
         const totalTabs = sanitized.reduce((sum, c) => sum + c.cards.length, 0);
-        els.importSummaryText.textContent = `Found ${sanitized.length} ${sanitized.length === 1 ? 'collection' : 'collections'} and ${totalTabs} ${totalTabs === 1 ? 'tab' : 'tabs'}. Choose how you want to import:`;
+        els.importSummaryText.textContent = `Found ${sanitized.length} ${sanitized.length === 1 ? 'crate' : 'crates'} and ${totalTabs} ${totalTabs === 1 ? 'tab' : 'tabs'}. Choose how you want to import:`;
         openModal(els.importModeModal, els.importMergeBtn);
       } catch {
         showToast('Invalid JSON backup file');
@@ -1190,7 +1393,7 @@
         })),
       }));
       state.crates = [...state.crates, ...merged];
-      showToast(`Merged ${merged.length} ${merged.length === 1 ? 'collection' : 'collections'}`);
+      showToast(`Merged ${merged.length} ${merged.length === 1 ? 'crate' : 'crates'}`);
     }
 
     pendingImportCrates = null;
@@ -1203,50 +1406,94 @@
      Event Listeners
      ======================================================================== */
 
-  function toggleSidebar() {
-    state.sidebarCollapsed = !state.sidebarCollapsed;
-    saveState();
-    updateSidebarVisibilityUI();
-  }
-
   function bindEvents() {
+    // Search
     els.searchInput.addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
+      selectedCardId = null;
       render();
     });
 
     els.clearSearchBtn.addEventListener('click', () => {
       state.searchQuery = '';
       els.searchInput.value = '';
+      selectedCardId = null;
       render();
       els.searchInput.focus();
     });
 
-    els.viewGridBtn.addEventListener('click', () => {
-      state.viewMode = 'grid';
+    // Left rail filters
+    document.querySelectorAll('[data-filter-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeFilter = { type: btn.dataset.filterView, value: null };
+        selectedCardId = null;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-filter-tag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.filterTag;
+        if (state.activeFilter.type === 'tag' && state.activeFilter.value === tag) {
+          state.activeFilter = { type: 'all', value: null };
+        } else {
+          state.activeFilter = { type: 'tag', value: tag };
+        }
+        selectedCardId = null;
+        render();
+      });
+    });
+
+    // Toolbar controls
+    els.toggleCollapseAllBtn.addEventListener('click', () => {
+      if (state.crates.length === 0) return;
+      const shouldCollapse = !state.crates.every((c) => c.collapsed);
+      state.crates.forEach((c) => {
+        c.collapsed = shouldCollapse;
+      });
       saveState();
       render();
     });
 
-    els.viewListBtn.addEventListener('click', () => {
-      state.viewMode = 'list';
+    els.toggleViewBtn.addEventListener('click', () => {
+      state.viewMode = state.viewMode === 'grid' ? 'list' : 'grid';
       saveState();
-      render();
+      applyPreferencesUI();
     });
 
+    els.saveSessionBtn.addEventListener('click', saveAllOpenTabsToCrate);
     els.newCollectionBtn.addEventListener('click', openNewCollectionModal);
+    els.railNewTagBtn.addEventListener('click', () => {
+      showToast('Click any crate dot to assign a tag');
+    });
+
+    // Settings & Backup
+    els.openSettingsBtn.addEventListener('click', () => {
+      openModal(els.settingsModal, els.themeSelect);
+    });
+
+    els.themeSelect.addEventListener('change', (e) => {
+      const chosen = e.target.value;
+      if (VALID_THEMES.includes(chosen)) {
+        state.theme = chosen;
+        saveState();
+        applyPreferencesUI();
+      }
+    });
+
     els.exportJsonBtn.addEventListener('click', exportJsonBackup);
     els.importJsonBtn.addEventListener('click', () => els.importFileInput.click());
     els.importFileInput.addEventListener('change', handleImportFileSelected);
 
-    // Sidebar events
-    els.toggleSidebarHeaderBtn.addEventListener('click', toggleSidebar);
-    els.collapseSidebarBtn.addEventListener('click', toggleSidebar);
+    // Right drawer actions
     els.saveAllOpenTabsBtn.addEventListener('click', saveAllOpenTabsToCrate);
+    els.removeDuplicatesBtn.addEventListener('click', removeDuplicateOpenTabs);
     els.closeOnSaveToggle.addEventListener('change', (e) => {
       state.closeOnSave = e.target.checked;
       saveState();
     });
+
+    document.addEventListener('click', () => closeAllPopovers());
 
     // Import mode buttons
     els.importMergeBtn.addEventListener('click', () => applyImport('merge'));
@@ -1263,13 +1510,11 @@
 
     document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
       backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) {
-          closeModal(backdrop);
-        }
+        if (e.target === backdrop) closeModal(backdrop);
       });
     });
 
-    // Add Single Link form submit
+    // Add Single Link submit
     els.addLinkForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const validUrl = normalizeUrl(els.linkUrlInput.value);
@@ -1301,7 +1546,7 @@
       showToast('Link added');
     });
 
-    // Bulk Paste form submit
+    // Bulk Paste submit
     els.bulkPasteForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const lines = els.bulkUrlsInput.value.split(/\r?\n/);
@@ -1343,12 +1588,12 @@
       showToast(`Added ${newCards.length} ${newCards.length === 1 ? 'link' : 'links'}`);
     });
 
-    // New Collection form submit
+    // New Crate submit
     els.newCollectionForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const title = els.collectionTitleInput.value.trim();
       if (!title) {
-        els.collectionTitleError.textContent = 'Please enter a collection name.';
+        els.collectionTitleError.textContent = 'Please enter a crate name.';
         els.collectionTitleError.classList.remove('hidden');
         els.collectionTitleInput.focus();
         return;
@@ -1358,6 +1603,8 @@
         id: generateId('crate'),
         title,
         collapsed: false,
+        pinned: false,
+        colorTag: 'none',
         cards: [],
       });
 
@@ -1367,31 +1614,75 @@
       showToast(`Created "${title}"`);
     });
 
-    // Global keyboard shortcuts ('/' to focus search, 'Escape' to close modals)
+    // Keyboard navigation
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const openModalEl = document.querySelector('.modal-backdrop:not(.hidden)');
-        if (openModalEl) {
+      const openModalEl = document.querySelector('.modal-backdrop:not(.hidden)');
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      const isSearchFocused = document.activeElement === els.searchInput;
+      const isTypingElsewhere =
+        !isSearchFocused &&
+        (activeTag === 'INPUT' ||
+          activeTag === 'TEXTAREA' ||
+          (document.activeElement && document.activeElement.isContentEditable));
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (!openModalEl) {
           e.preventDefault();
-          closeAllModals();
-        } else if (document.activeElement === els.searchInput) {
-          els.searchInput.blur();
+          els.searchInput.focus();
+          els.searchInput.select();
         }
         return;
       }
 
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const tag = document.activeElement ? document.activeElement.tagName : '';
-        const isTyping =
-          tag === 'INPUT' ||
-          tag === 'TEXTAREA' ||
-          (document.activeElement && document.activeElement.isContentEditable);
-        const hasOpenModal = Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
-
-        if (!isTyping && !hasOpenModal) {
+      if (e.key === 'Escape') {
+        if (openModalEl) {
           e.preventDefault();
-          els.searchInput.focus();
-          els.searchInput.select();
+          closeAllModals();
+          return;
+        }
+        closeAllPopovers();
+        if (state.searchQuery || isSearchFocused) {
+          e.preventDefault();
+          state.searchQuery = '';
+          els.searchInput.value = '';
+          selectedCardId = null;
+          els.searchInput.blur();
+          render();
+        } else if (selectedCardId) {
+          selectedCardId = null;
+          render();
+        }
+        return;
+      }
+
+      if (openModalEl || isTypingElsewhere) return;
+
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        els.searchInput.focus();
+        els.searchInput.select();
+        return;
+      }
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        moveKeyboardSelection(1);
+        return;
+      }
+
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        moveKeyboardSelection(-1);
+        return;
+      }
+
+      if (e.key === 'Enter' && selectedCardId && (isSearchFocused || document.activeElement === document.body)) {
+        const selectedRow = els.cratesContainer.querySelector(
+          `.tab-card[data-card-id="${CSS.escape(selectedCardId)}"]`
+        );
+        if (selectedRow && selectedRow.dataset.url) {
+          e.preventDefault();
+          openTab(selectedRow.dataset.url, true);
         }
       }
     });
