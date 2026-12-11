@@ -1,40 +1,34 @@
-# TabCrate
+TabCrate
 
-A fast, local-first, dark-mode visual tab and session manager built with plain HTML, CSS, and vanilla JavaScript — zero external frameworks, libraries, or build steps.
+Local-first, high-density browser tab and session manager. Save entire windows into crates, search saved tabs, and restore sessions without accounts or cloud lock-in.
 
-## Features
+Live site: https://tabcrate.pages.dev
 
-- **Local-First & Unlimited:** All collections and tab cards are stored automatically in `localStorage` (`tabcrate_data_v1`) with no artificial tab limits.
-- **Visual Crates & Card Grid/List:** Organize tabs into collapsible horizontal crates with a responsive card grid or compact list view.
-- **Instant Search:** Real-time filtering across all collections by title or URL (press `/` to focus search; empty crates hide automatically while searching).
-- **Quick Capture:**
-  - **Add Single Link:** Auto-prepends `https://` when omitted and derives a clean title if left blank.
-  - **Bulk Paste:** Paste 20+ raw URLs at once (one per line) to extract valid links, skip blanks/duplicates, and generate cards in one click.
-- **Drag & Drop:** Reorder cards within a crate or move cards across crates with native HTML5 drag-and-drop.
-- **One-Click Actions:** Inline crate renaming, copy URL with visual confirmation, **Open All** links in a crate (with confirmation for 10+ links), and automatic website favicons with an offline SVG fallback.
-- **Portable Backups:** Export a timestamped `tabcrate-backup-*.json` file or import a backup to merge or replace your workspace.
-- **XSS-Safe Rendering:** Escapes user-supplied titles/URLs and restricts links to `http:` / `https:`.
+Features
 
-## Local Setup
+- 3-pane workspace: sidebar crates, center canvas, and a live Open Tabs drawer.
+- 4-column high-density tab grid for scanning dozens of saved tabs at a glance.
+- Live Open Tabs drawer with one-click save all and optional close-after-saving.
+- ⌘K search across every saved crate and tab.
+- Local storage with JSON export/import; no accounts, no sync paywalls, no tracking.
 
-No build tools or dependencies are required. Clone or download this repository and open `index.html` directly in your browser:
+Install Locally (Chrome / Edge / Brave)
 
-```bash
-open index.html
-```
+TabCrate is a Manifest V3 extension. Install the unpacked build from the extension/ directory:
 
-Or serve it with any static file server if preferred:
+1. Open chrome://extensions (Chrome/Brave) or edge://extensions (Edge).
+2. Toggle Developer mode on.
+3. Click Load unpacked and select the extension/ folder from this repository.
+4. Open a new tab to launch TabCrate.
 
-```bash
-python3 -m http.server 8080
-```
+Repository Structure
 
-## Screenshot
+- extension/ — Manifest V3 browser extension source (manifest.json, background.js, script.js, style.css, icons/).
+- index.html — public landing page (Tailwind-based static site).
+- privacy.html — privacy policy.
+- changelog.html — release notes.
+- code.html — retained source copy of the landing page.
 
-> *Screenshot placeholder — add an updated capture of your TabCrate board here.*
->
-> `![TabCrate Screenshot](screenshot.png)`
+License
 
-## License
-
-MIT — see [LICENSE](LICENSE) for details.
+MIT. See LICENSE for details.
