@@ -1,10 +1,9 @@
 <div align="center">
 
-<img src="extension/icons/icon128.png" alt="TabCrate" width="72" height="72" />
-
-# TabCrate
-
-A local-first tab manager that replaces the new tab page and saves entire windows into searchable crates — no account required.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/grid.svg?title=TabCrate&subtitle=Save+and+organize+browser+tabs+into+clean+crates.&font=geist-mono&align=center&mode=dark&logo=https%3A%2F%2Fraw.githubusercontent.com%2FIalipop%2FTabCrate%2Fmain%2Fextension%2Ficons%2Ficon128.png" />
+  <img alt="TabCrate — Save and organize browser tabs into clean crates." src="https://shieldcn.dev/header/grid.svg?title=TabCrate&subtitle=Save+and+organize+browser+tabs+into+clean+crates.&font=geist-mono&align=center&mode=light&logo=https%3A%2F%2Fraw.githubusercontent.com%2FIalipop%2FTabCrate%2Fmain%2Fextension%2Ficons%2Ficon128.png" />
+</picture>
 
 <p>
   <picture>
