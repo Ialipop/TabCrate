@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/grid.svg?title=TabCrate&subtitle=Save+and+organize+browser+tabs+into+clean+crates.&font=geist-mono&align=center&mode=dark&logo=https%3A%2F%2Fraw.githubusercontent.com%2FIalipop%2FTabCrate%2Fmain%2Fextension%2Ficons%2Ficon128.png" />
-  <img alt="TabCrate — Save and organize browser tabs into clean crates." src="https://shieldcn.dev/header/grid.svg?title=TabCrate&subtitle=Save+and+organize+browser+tabs+into+clean+crates.&font=geist-mono&align=center&mode=light&logo=https%3A%2F%2Fraw.githubusercontent.com%2FIalipop%2FTabCrate%2Fmain%2Fextension%2Ficons%2Ficon128.png" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/grid.svg?title=TabCrate&subtitle=Save+and+organize+browser+tabs+into+clean+crates.&font=geist-mono&align=center&mode=dark&logo=https%3A%2F%2Fraw.githubusercontent.com%2FLalipopLabs%2FTabCrate%2Fmain%2Fextension%2Ficons%2Ficon128.png" />
+  <img alt="TabCrate — Save and organize browser tabs into clean crates." src="https://shieldcn.dev/header/grid.svg?title=TabCrate&subtitle=Save+and+organize+browser+tabs+into+clean+crates.&font=geist-mono&align=center&mode=light&logo=https%3A%2F%2Fraw.githubusercontent.com%2FLalipopLabs%2FTabCrate%2Fmain%2Fextension%2Ficons%2Ficon128.png" />
 </picture>
 
 <p>
@@ -26,7 +26,7 @@
   </a>
 </p>
 
-[Live Site](https://tabcrate.pages.dev) · [Install](#installation-chrome--microsoft-edge) · [Report Bug](https://github.com/Ialipop/TabCrate/issues/new)
+[Live Site](https://tabcrate.pages.dev) · [Install](#installation-chrome--microsoft-edge) · [Report Bug](https://github.com/LalipopLabs/TabCrate/issues/new)
 
 </div>
 
@@ -49,7 +49,7 @@
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/Ialipop/TabCrate.git
+   git clone https://github.com/LalipopLabs/TabCrate.git
    ```
 2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
 3. Enable **Developer mode**.

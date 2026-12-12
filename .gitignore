@@ -3,4 +3,5 @@
 
 # Store submission assets and packaged builds
 store-assets/
+dist/
 *.zip

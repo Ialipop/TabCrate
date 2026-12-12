@@ -1,7 +1,7 @@
 /**
  * TabCrate Extension — 3-Pane Workspace (Manifest V3)
- * - chrome.storage.local persistence (+ one-time localStorage migration)
- * - Live Open Tabs right drawer via chrome.tabs
+ * - extension storage persistence (+ one-time localStorage migration)
+ * - Live Open Tabs right drawer via the extension tabs API
  * - 4-column crate card grid, left nav rail filters, keyboard navigation
  */
 
@@ -10,10 +10,21 @@
 
   const STORAGE_KEY = 'tabcrate_data_v1';
   const MIGRATION_FLAG_KEY = 'tabcrate_migrated_from_localstorage_v1';
-  const HAS_CHROME_STORAGE =
-    typeof chrome !== 'undefined' && Boolean(chrome.storage && chrome.storage.local);
-  const HAS_CHROME_TABS =
-    typeof chrome !== 'undefined' && Boolean(chrome.tabs && chrome.tabs.query);
+  // Firefox exposes the promise-based `browser` namespace; Chromium exposes
+  // `chrome`. Prefer `browser` so the same promise-based code path works in all
+  // browsers (Chrome/Edge MV3 APIs return promises when no callback is passed).
+  const EXTENSION_API =
+    typeof globalThis.browser !== 'undefined'
+      ? globalThis.browser
+      : typeof globalThis.chrome !== 'undefined'
+        ? globalThis.chrome
+        : null;
+  const HAS_EXTENSION_STORAGE = Boolean(
+    EXTENSION_API && EXTENSION_API.storage && EXTENSION_API.storage.local
+  );
+  const HAS_EXTENSION_TABS = Boolean(
+    EXTENSION_API && EXTENSION_API.tabs && EXTENSION_API.tabs.query
+  );
 
   const VALID_THEMES = ['linear', 'oled', 'nord', 'paper'];
   const TAG_COLORS = ['none', 'blue', 'green', 'amber', 'red', 'purple'];
@@ -108,15 +119,6 @@
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   }
 
-  function escapeHTML(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
   function normalizeUrl(rawInput) {
     const trimmed = String(rawInput || '').trim();
     if (!trimmed || /\s/.test(trimmed)) return null;
@@ -168,14 +170,6 @@
       return new URL(urlHref).hostname.replace(/^www\./, '');
     } catch {
       return urlHref;
-    }
-  }
-
-  function getHostname(urlHref) {
-    try {
-      return new URL(urlHref).hostname;
-    } catch {
-      return '';
     }
   }
 
@@ -296,11 +290,11 @@
 
   async function saveState() {
     const payload = buildStoragePayload();
-    if (HAS_CHROME_STORAGE) {
+    if (HAS_EXTENSION_STORAGE) {
       try {
-        await chrome.storage.local.set({ [STORAGE_KEY]: payload });
+        await EXTENSION_API.storage.local.set({ [STORAGE_KEY]: payload });
       } catch (err) {
-        console.error('Failed to save to chrome.storage.local:', err);
+        console.error('Failed to save to extension storage:', err);
         showToast('Could not save to extension storage');
       }
       return;
@@ -321,9 +315,9 @@
   }
 
   async function loadState() {
-    if (HAS_CHROME_STORAGE) {
+    if (HAS_EXTENSION_STORAGE) {
       try {
-        const result = await chrome.storage.local.get([STORAGE_KEY, MIGRATION_FLAG_KEY]);
+        const result = await EXTENSION_API.storage.local.get([STORAGE_KEY, MIGRATION_FLAG_KEY]);
         const stored = result[STORAGE_KEY];
 
         if (stored && Array.isArray(stored.crates)) {
@@ -343,7 +337,7 @@
             const parsedLocal = JSON.parse(localRaw);
             if (parsedLocal && Array.isArray(parsedLocal.crates)) {
               applyLoadedPayload(parsedLocal);
-              await chrome.storage.local.set({
+              await EXTENSION_API.storage.local.set({
                 [STORAGE_KEY]: buildStoragePayload(),
                 [MIGRATION_FLAG_KEY]: true,
               });
@@ -352,13 +346,13 @@
             }
           }
 
-          await chrome.storage.local.set({ [MIGRATION_FLAG_KEY]: true });
+          await EXTENSION_API.storage.local.set({ [MIGRATION_FLAG_KEY]: true });
         }
 
         state.crates = createSeedData();
         await saveState();
       } catch (err) {
-        console.error('Failed to load chrome.storage.local:', err);
+        console.error('Failed to load extension storage:', err);
         state.crates = createSeedData();
       }
       return;
@@ -427,13 +421,63 @@
      Rendering: Center Crate Canvas
      ======================================================================== */
 
-  const FALLBACK_GLOBE_SVG = `
-    <svg class="favicon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="10"></circle>
-      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-      <path d="M2 12h20"></path>
-    </svg>
-  `;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function createFallbackGlobe() {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'favicon-fallback');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '10');
+
+    const meridian = document.createElementNS(SVG_NS, 'path');
+    meridian.setAttribute('d', 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20');
+
+    const equator = document.createElementNS(SVG_NS, 'path');
+    equator.setAttribute('d', 'M2 12h20');
+
+    svg.append(circle, meridian, equator);
+    return svg;
+  }
+
+  /**
+   * Renders a favicon using the tab's own favIconUrl and a local SVG fallback.
+   * No third-party favicon service is contacted, so no browsing data leaves
+   * the browser and the "no data collection" AMO declaration stays accurate.
+   */
+  function renderFavicon(frameEl, faviconUrl) {
+    if (!frameEl) return;
+    frameEl.replaceChildren();
+
+    const fallback = createFallbackGlobe();
+
+    if (!isSafeFaviconUrl(faviconUrl)) {
+      frameEl.appendChild(fallback);
+      return;
+    }
+
+    const img = document.createElement('img');
+    img.className = 'favicon-img';
+    img.alt = '';
+    img.loading = 'lazy';
+
+    const showFallback = () => {
+      frameEl.replaceChildren(createFallbackGlobe());
+    };
+
+    img.addEventListener('error', showFallback, { once: true });
+    img.src = faviconUrl;
+    frameEl.appendChild(img);
+  }
 
   function getOrderedCrates() {
     const pinned = state.crates.filter((c) => c.pinned);
@@ -503,17 +547,26 @@
     els.cratesContainer.innerHTML = '';
 
     if (visibleCratesCount === 0) {
-      const emptyMsg = isSearching
-        ? `No saved tabs matched "${escapeHTML(state.searchQuery.trim())}".`
+      const board = document.createElement('div');
+      board.className = 'board-empty';
+
+      const heading = document.createElement('h2');
+      heading.textContent = 'Nothing here';
+
+      const message = document.createElement('p');
+      message.textContent = isSearching
+        ? `No saved tabs matched "${state.searchQuery.trim()}".`
         : 'No crates match this filter yet.';
-      els.cratesContainer.innerHTML = `
-        <div class="board-empty">
-          <h2>Nothing here</h2>
-          <p>${emptyMsg}</p>
-          <button type="button" class="btn btn-secondary" id="emptyResetBtn">Show All Crates</button>
-        </div>
-      `;
-      const resetBtn = document.getElementById('emptyResetBtn');
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'btn btn-secondary';
+      resetBtn.id = 'emptyResetBtn';
+      resetBtn.textContent = 'Show All Crates';
+
+      board.append(heading, message, resetBtn);
+      els.cratesContainer.appendChild(board);
+
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
           state.searchQuery = '';
@@ -541,7 +594,7 @@
     section.innerHTML = `
       <div class="crate-header">
         <div class="crate-header-left">
-          <button type="button" class="crate-chevron-btn" title="${isCollapsed ? 'Expand crate' : 'Collapse crate'}" aria-expanded="${String(!isCollapsed)}">
+          <button type="button" class="crate-chevron-btn" title="" aria-expanded="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m9 18 6-6-6-6" />
             </svg>
@@ -549,26 +602,18 @@
 
           <div class="crate-tag-anchor">
             <button type="button" class="crate-tag-btn" title="Set color tag" aria-label="Set crate color tag">
-              <span class="tag-dot" data-color="${escapeHTML(colorTag)}"></span>
+              <span class="tag-dot" data-color="none"></span>
             </button>
-            <div class="tag-popover hidden" role="menu" aria-label="Color tags">
-              ${TAG_COLORS.map(
-                (color) => `
-                  <button type="button" class="tag-swatch-btn" data-tag-color="${color}" title="${color === 'none' ? 'No tag' : color}">
-                    <span class="tag-dot" data-color="${color}"></span>
-                  </button>
-                `
-              ).join('')}
-            </div>
+            <div class="tag-popover hidden" role="menu" aria-label="Color tags"></div>
           </div>
 
-          <h2 class="crate-title" title="Click to rename">${escapeHTML(crate.title)}</h2>
-          <span class="crate-count-pill">${escapeHTML(countLabel)}</span>
+          <h2 class="crate-title" title="Click to rename"></h2>
+          <span class="crate-count-pill"></span>
         </div>
 
         <div class="crate-actions">
-          <button type="button" class="btn-crate-action${crate.pinned ? ' active' : ''}" data-action="pin-crate" title="${crate.pinned ? 'Unpin crate' : 'Pin crate'}">
-            <span>${crate.pinned ? 'Pinned' : 'Pin'}</span>
+          <button type="button" class="btn-crate-action" data-action="pin-crate">
+            <span></span>
           </button>
           <button type="button" class="btn-crate-action" data-action="open-all" title="Open all in background tabs">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -596,12 +641,42 @@
       <div class="crate-body"></div>
     `;
 
+    const chevronBtn = section.querySelector('.crate-chevron-btn');
+    chevronBtn.title = isCollapsed ? 'Expand crate' : 'Collapse crate';
+    chevronBtn.setAttribute('aria-expanded', String(!isCollapsed));
+
+    section.querySelector('.crate-tag-btn .tag-dot').dataset.color = colorTag;
+    section.querySelector('.crate-count-pill').textContent = countLabel;
+
+    const pinBtn = section.querySelector('[data-action="pin-crate"]');
+    pinBtn.classList.toggle('active', crate.pinned);
+    pinBtn.title = crate.pinned ? 'Unpin crate' : 'Pin crate';
+    pinBtn.querySelector('span').textContent = crate.pinned ? 'Pinned' : 'Pin';
+
+    const titleEl = section.querySelector('.crate-title');
+    titleEl.textContent = crate.title;
+
+    const tagPopover = section.querySelector('.tag-popover');
+    for (const color of TAG_COLORS) {
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'tag-swatch-btn';
+      swatch.dataset.tagColor = color;
+      swatch.title = color === 'none' ? 'No tag' : color;
+
+      const swatchDot = document.createElement('span');
+      swatchDot.className = 'tag-dot';
+      swatchDot.dataset.color = color;
+
+      swatch.appendChild(swatchDot);
+      tagPopover.appendChild(swatch);
+    }
+
     section.querySelector('.crate-chevron-btn').addEventListener('click', () => {
       toggleCrateCollapse(crate.id);
     });
 
     const tagBtn = section.querySelector('.crate-tag-btn');
-    const tagPopover = section.querySelector('.tag-popover');
     tagBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const wasHidden = tagPopover.classList.contains('hidden');
@@ -619,7 +694,6 @@
       });
     });
 
-    const titleEl = section.querySelector('.crate-title');
     titleEl.addEventListener('click', () => startInlineRename(crate.id, titleEl));
 
     section.querySelector('[data-action="pin-crate"]').addEventListener('click', () => {
@@ -693,23 +767,13 @@
     cardEl.setAttribute('role', 'link');
     cardEl.setAttribute('aria-label', `${card.title} (${formatDisplayUrl(card.url)})`);
 
-    const hostname = getHostname(card.url);
-    const googleFavicon = hostname
-      ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`
-      : '';
-    const faviconUrl = isSafeFaviconUrl(card.favIconUrl) ? card.favIconUrl : googleFavicon;
+    const faviconUrl = isSafeFaviconUrl(card.favIconUrl) ? card.favIconUrl : '';
 
     cardEl.innerHTML = `
-      <div class="favicon-frame">
-        ${
-          faviconUrl
-            ? `<img class="favicon-img" src="${escapeHTML(faviconUrl)}" alt="" loading="lazy" />`
-            : FALLBACK_GLOBE_SVG
-        }
-      </div>
+      <div class="favicon-frame"></div>
       <div class="tab-card-text">
-        <div class="tab-card-title" title="${escapeHTML(card.title)}">${escapeHTML(card.title)}</div>
-        <div class="tab-card-url" title="${escapeHTML(card.url)}">${escapeHTML(formatDisplayUrl(card.url))}</div>
+        <div class="tab-card-title"></div>
+        <div class="tab-card-url"></div>
       </div>
       <div class="tab-card-actions">
         <button type="button" class="card-mini-btn copy-url-btn" title="Copy URL" aria-label="Copy URL">
@@ -718,17 +782,23 @@
             <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
           </svg>
         </button>
-        <button type="button" class="card-mini-btn delete" title="Remove link" aria-label="Remove ${escapeHTML(card.title)}">&times;</button>
+        <button type="button" class="card-mini-btn delete" title="Remove link">&times;</button>
       </div>
     `;
 
-    const imgEl = cardEl.querySelector('.favicon-img');
-    if (imgEl) {
-      imgEl.addEventListener('error', () => {
-        const frame = imgEl.parentElement;
-        if (frame) frame.innerHTML = FALLBACK_GLOBE_SVG;
-      });
-    }
+    const titleEl = cardEl.querySelector('.tab-card-title');
+    titleEl.textContent = card.title;
+    titleEl.title = card.title;
+
+    const urlEl = cardEl.querySelector('.tab-card-url');
+    urlEl.textContent = formatDisplayUrl(card.url);
+    urlEl.title = card.url;
+
+    cardEl
+      .querySelector('.card-mini-btn.delete')
+      .setAttribute('aria-label', `Remove ${card.title}`);
+
+    renderFavicon(cardEl.querySelector('.favicon-frame'), faviconUrl);
 
     cardEl.addEventListener('click', (e) => {
       if (e.target.closest('.card-mini-btn')) return;
@@ -800,11 +870,11 @@
   }
 
   /* ========================================================================
-     Right-Hand Open Tabs Drawer (chrome.tabs)
+     Right-Hand Open Tabs Drawer (extension tabs API)
      ======================================================================== */
 
   async function refreshOpenTabs() {
-    if (!HAS_CHROME_TABS) {
+    if (!HAS_EXTENSION_TABS) {
       openTabs = [];
       renderOpenTabsDrawer();
       return;
@@ -812,11 +882,11 @@
 
     try {
       const [currentTab, windowTabs] = await Promise.all([
-        chrome.tabs.getCurrent().catch(() => null),
-        chrome.tabs.query({ currentWindow: true }),
+        EXTENSION_API.tabs.getCurrent().catch(() => null),
+        EXTENSION_API.tabs.query({ currentWindow: true }),
       ]);
 
-      const extensionIndexUrl = chrome.runtime.getURL('index.html');
+      const extensionIndexUrl = EXTENSION_API.runtime.getURL('index.html');
 
       openTabs = windowTabs.filter((tab) => {
         if (currentTab && tab.id === currentTab.id) return false;
@@ -837,8 +907,8 @@
     const count = openTabs.length;
     els.openTabsCountPill.textContent = `${count} ${count === 1 ? 'tab' : 'tabs'}`;
 
-    if (!HAS_CHROME_TABS) {
-      els.openTabsList.innerHTML = `<div class="drawer-empty">Open Tabs syncs live when loaded as a Chrome or Edge extension.</div>`;
+    if (!HAS_EXTENSION_TABS) {
+      els.openTabsList.innerHTML = `<div class="drawer-empty">Open Tabs syncs live when loaded as a browser extension.</div>`;
       return;
     }
 
@@ -854,11 +924,7 @@
       if (!validUrl) continue;
 
       const title = String(tab.title || '').trim() || deriveTitleFromUrl(validUrl);
-      const hostname = getHostname(validUrl);
-      const fallbackFavicon = hostname
-        ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`
-        : '';
-      const faviconUrl = isSafeFaviconUrl(tab.favIconUrl) ? tab.favIconUrl : fallbackFavicon;
+      const faviconUrl = isSafeFaviconUrl(tab.favIconUrl) ? tab.favIconUrl : '';
 
       const item = document.createElement('div');
       item.className = 'open-tab-item';
@@ -867,33 +933,29 @@
 
       item.innerHTML = `
         <div class="open-tab-left">
-          <div class="favicon-frame">
-            ${
-              faviconUrl
-                ? `<img class="favicon-img" src="${escapeHTML(faviconUrl)}" alt="" loading="lazy" />`
-                : FALLBACK_GLOBE_SVG
-            }
-          </div>
-          <span class="open-tab-title">${escapeHTML(title)}</span>
+          <div class="favicon-frame"></div>
+          <span class="open-tab-title"></span>
         </div>
         <div class="open-tab-actions">
-          <button type="button" class="open-tab-btn save" title="Save to top crate" aria-label="Save ${escapeHTML(title)}">+</button>
-          <button type="button" class="open-tab-btn close" title="Close browser tab" aria-label="Close ${escapeHTML(title)}">&times;</button>
+          <button type="button" class="open-tab-btn save" title="Save to top crate">+</button>
+          <button type="button" class="open-tab-btn close" title="Close browser tab">&times;</button>
         </div>
       `;
 
-      const imgEl = item.querySelector('.favicon-img');
-      if (imgEl) {
-        imgEl.addEventListener('error', () => {
-          const frame = imgEl.parentElement;
-          if (frame) frame.innerHTML = FALLBACK_GLOBE_SVG;
-        });
-      }
+      item.querySelector('.open-tab-title').textContent = title;
+
+      const saveBtn = item.querySelector('.open-tab-btn.save');
+      saveBtn.setAttribute('aria-label', `Save ${title}`);
+      item
+        .querySelector('.open-tab-btn.close')
+        .setAttribute('aria-label', `Close ${title}`);
+
+      renderFavicon(item.querySelector('.favicon-frame'), faviconUrl);
 
       item.addEventListener('click', (e) => {
         if (e.target.closest('.open-tab-btn')) return;
-        if (typeof tab.id === 'number' && HAS_CHROME_TABS) {
-          chrome.tabs.update(tab.id, { active: true });
+        if (typeof tab.id === 'number' && HAS_EXTENSION_TABS) {
+          EXTENSION_API.tabs.update(tab.id, { active: true });
         }
       });
 
@@ -924,8 +986,8 @@
 
       item.querySelector('.open-tab-btn.close').addEventListener('click', (e) => {
         e.stopPropagation();
-        if (typeof tab.id === 'number' && HAS_CHROME_TABS) {
-          chrome.tabs.remove(tab.id);
+        if (typeof tab.id === 'number' && HAS_EXTENSION_TABS) {
+          EXTENSION_API.tabs.remove(tab.id);
         }
       });
 
@@ -947,7 +1009,7 @@
   }
 
   async function removeDuplicateOpenTabs() {
-    if (!HAS_CHROME_TABS || openTabs.length === 0) {
+    if (!HAS_EXTENSION_TABS || openTabs.length === 0) {
       showToast('No duplicate open tabs found');
       return;
     }
@@ -971,7 +1033,7 @@
     }
 
     try {
-      await chrome.tabs.remove(duplicateIds);
+      await EXTENSION_API.tabs.remove(duplicateIds);
       showToast(`Closed ${duplicateIds.length} duplicate ${duplicateIds.length === 1 ? 'tab' : 'tabs'}`);
     } catch (err) {
       console.error('Failed to close duplicate tabs:', err);
@@ -1010,9 +1072,9 @@
     render();
     showToast(`Saved to "${crate.title}"`);
 
-    if (state.closeOnSave && typeof tabData.tabId === 'number' && HAS_CHROME_TABS) {
+    if (state.closeOnSave && typeof tabData.tabId === 'number' && HAS_EXTENSION_TABS) {
       try {
-        await chrome.tabs.remove(tabData.tabId);
+        await EXTENSION_API.tabs.remove(tabData.tabId);
       } catch (err) {
         console.error('Failed to close saved tab:', err);
       }
@@ -1065,9 +1127,9 @@
     render();
     showToast(`Saved ${cards.length} ${cards.length === 1 ? 'tab' : 'tabs'} to "${sessionTitle}"`);
 
-    if (state.closeOnSave && tabIdsToClose.length > 0 && HAS_CHROME_TABS) {
+    if (state.closeOnSave && tabIdsToClose.length > 0 && HAS_EXTENSION_TABS) {
       try {
-        await chrome.tabs.remove(tabIdsToClose);
+        await EXTENSION_API.tabs.remove(tabIdsToClose);
       } catch (err) {
         console.error('Failed to close open tabs:', err);
       }
@@ -1081,8 +1143,8 @@
   function openTab(url, active = true) {
     const valid = normalizeUrl(url);
     if (!valid) return;
-    if (HAS_CHROME_TABS) {
-      chrome.tabs.create({ url: valid, active });
+    if (HAS_EXTENSION_TABS) {
+      EXTENSION_API.tabs.create({ url: valid, active });
     } else {
       window.open(valid, '_blank', 'noopener,noreferrer');
     }
@@ -1688,10 +1750,10 @@
     });
 
     // Live Chrome Tabs listeners
-    if (HAS_CHROME_TABS) {
-      chrome.tabs.onCreated.addListener(() => refreshOpenTabs());
-      chrome.tabs.onUpdated.addListener(() => refreshOpenTabs());
-      chrome.tabs.onRemoved.addListener(() => refreshOpenTabs());
+    if (HAS_EXTENSION_TABS) {
+      EXTENSION_API.tabs.onCreated.addListener(() => refreshOpenTabs());
+      EXTENSION_API.tabs.onUpdated.addListener(() => refreshOpenTabs());
+      EXTENSION_API.tabs.onRemoved.addListener(() => refreshOpenTabs());
     }
   }
 

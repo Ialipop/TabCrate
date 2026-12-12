@@ -121,6 +121,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     .browser-frame-shadow {
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
     }
+    [data-install-primary][aria-disabled="true"] {
+      background-color: #34364A;
+      color: rgba(247, 248, 248, 0.72);
+      cursor: not-allowed;
+    }
+    [data-install-primary][aria-disabled="true"]:hover {
+      background-color: #34364A;
+    }
+    [data-install-choice][aria-pressed="true"] {
+      border-color: #5E6AD2;
+      background-color: #18191A;
+      color: #F7F8F8;
+    }
+    [data-install-primary]:focus-visible,
+    [data-install-choice]:focus-visible {
+      outline: 2px solid #828FFF;
+      outline-offset: 2px;
+    }
   </style>
 </head>
 <body class="bg-canvas text-ink font-body antialiased selection:bg-primary selection:text-on-primary">
@@ -141,11 +159,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="hidden sm:flex items-center gap-xl">
             <a href="#features" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">Features</a>
             <a href="#compare" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">Compare</a>
-            <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">GitHub</a>
+            <a href="https://github.com/LalipopLabs/TabCrate" target="_blank" rel="noopener noreferrer" class="text-body text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="body">GitHub</a>
           </div>
           <!-- COMPONENT: button-primary -->
-          <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center h-8 px-md rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-button transition-colors duration-state-change ease-state-change">
-            <span data-design-text-token="button">Add to Browser — Free</span>
+          <a href="https://microsoftedge.microsoft.com/addons/detail/tabcrate/nlchbbohbcelafflaipndehmcpgmcadk" target="_blank" rel="noopener noreferrer" data-install-primary data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center h-8 px-md rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-button transition-colors duration-state-change ease-state-change">
+            <span data-install-label data-design-text-token="button">Install for Edge</span>
           </a>
         </nav>
       </div>
@@ -174,15 +192,39 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </p>
 
           <!-- CTAs -->
-          <div class="flex flex-wrap items-center justify-center gap-md mb-xxl">
-            <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-subhead transition-colors duration-state-change">
-              <span class="material-symbols-outlined text-subhead" aria-hidden="true">download</span>
-              <span data-design-text-token="subhead">Install for Chrome &amp; Edge</span>
-            </a>
-            <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-surface-2 hover:bg-surface-3 border border-hairline hover:border-hairline-strong text-ink font-button text-subhead transition-colors duration-state-change">
-              <span class="material-symbols-outlined text-subhead text-ink-muted" aria-hidden="true">code</span>
-              <span data-design-text-token="subhead">View on GitHub</span>
-            </a>
+          <div class="flex flex-col items-center gap-md mb-xxl">
+            <div class="flex flex-wrap items-center justify-center gap-md">
+              <a href="https://microsoftedge.microsoft.com/addons/detail/tabcrate/nlchbbohbcelafflaipndehmcpgmcadk" target="_blank" rel="noopener noreferrer" data-install-primary class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-subhead transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-subhead" aria-hidden="true">download</span>
+                <span data-install-label data-design-text-token="subhead">Install for Edge</span>
+              </a>
+              <a href="https://github.com/LalipopLabs/TabCrate" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-surface-2 hover:bg-surface-3 border border-hairline hover:border-hairline-strong text-ink font-button text-subhead transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-subhead text-ink-muted" aria-hidden="true">code</span>
+                <span data-design-text-token="subhead">View on GitHub</span>
+              </a>
+            </div>
+
+            <!-- Browser picker (auto-selects the current browser; manual override available) -->
+            <div class="flex flex-wrap items-center justify-center gap-sm" role="group" aria-label="Choose your browser">
+              <span class="font-caption text-caption text-ink-subtle">Available for</span>
+              <button type="button" data-install-choice="edge" aria-pressed="true" class="inline-flex items-center gap-xs h-7 px-md rounded-pill bg-surface-2 border border-hairline text-caption text-ink-subtle hover:text-ink hover:border-hairline-strong transition-colors duration-state-change">
+                <span data-install-dot class="w-1.5 h-1.5 rounded-pill bg-success shrink-0" aria-hidden="true"></span>
+                Edge
+                <span data-install-status class="text-ink-tertiary"></span>
+              </button>
+              <button type="button" data-install-choice="chrome" aria-pressed="false" class="inline-flex items-center gap-xs h-7 px-md rounded-pill bg-surface-2 border border-hairline text-caption text-ink-subtle hover:text-ink hover:border-hairline-strong transition-colors duration-state-change">
+                <span data-install-dot class="w-1.5 h-1.5 rounded-pill bg-ink-tertiary shrink-0" aria-hidden="true"></span>
+                Chrome
+                <span data-install-status class="text-ink-tertiary"></span>
+              </button>
+              <button type="button" data-install-choice="firefox" aria-pressed="false" class="inline-flex items-center gap-xs h-7 px-md rounded-pill bg-surface-2 border border-hairline text-caption text-ink-subtle hover:text-ink hover:border-hairline-strong transition-colors duration-state-change">
+                <span data-install-dot class="w-1.5 h-1.5 rounded-pill bg-warning shrink-0" aria-hidden="true"></span>
+                Firefox
+                <span data-install-status class="text-ink-tertiary"></span>
+              </button>
+            </div>
+
+            <p id="installNote" class="font-caption text-caption text-ink-tertiary min-h-4" role="status" aria-live="polite"></p>
           </div>
 
           <!-- Hero Product Frame (1200px macOS-style dark browser frame showcasing 3-Pane Workspace) -->
@@ -566,9 +608,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <section id="install" class="py-xxl px-xl">
         <div class="max-w-3xl mx-auto py-xl flex flex-col items-center text-center gap-lg">
           <h2 class="font-display text-display-md text-ink text-balance" data-design-text-token="display-md">Reclaim your browser.</h2>
-          <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-subhead transition-colors duration-state-change">
+          <a href="https://microsoftedge.microsoft.com/addons/detail/tabcrate/nlchbbohbcelafflaipndehmcpgmcadk" target="_blank" rel="noopener noreferrer" data-install-primary class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-subhead transition-colors duration-state-change">
             <span class="material-symbols-outlined text-subhead" aria-hidden="true">download</span>
-            <span data-design-text-token="subhead">Install for Chrome &amp; Edge</span>
+            <span data-install-label data-design-text-token="subhead">Install for Edge</span>
           </a>
         </div>
       </section>
@@ -583,7 +625,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="text-caption text-ink-subtle" data-design-text-token="caption">Local-first · Zero tracking</span>
         </div>
         <div class="flex items-center gap-xl">
-          <a href="https://github.com/Ialipop/TabCrate" target="_blank" rel="noopener noreferrer" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">GitHub</a>
+          <a href="https://github.com/LalipopLabs/TabCrate" target="_blank" rel="noopener noreferrer" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">GitHub</a>
           <a href="/privacy" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">Privacy</a>
           <a href="/changelog" class="text-caption text-ink-subtle hover:text-ink transition-colors duration-state-change" data-design-text-token="caption">Changelog</a>
         </div>
@@ -592,6 +634,147 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   </div>
 
+  <script>
+    const STORES = {
+      edge: {
+        name: "Microsoft Edge",
+        live: true,
+        url: "https://microsoftedge.microsoft.com/addons/detail/tabcrate/nlchbbohbcelafflaipndehmcpgmcadk",
+      },
+      firefox: {
+        name: "Firefox",
+        live: false,
+        status: "In Review",
+        url: "https://addons.mozilla.org/firefox/addon/tabcrate/",
+      },
+      chrome: {
+        name: "Chrome",
+        live: false,
+        status: "Manual .zip",
+        url: "",
+        zipUrl:
+          "https://github.com/LalipopLabs/TabCrate/releases/latest/download/tabcrate-chromium.zip",
+      },
+    };
 
+    (() => {
+      const primaryButtons = document.querySelectorAll("[data-install-primary]");
+      const choiceButtons = document.querySelectorAll("[data-install-choice]");
+      const note = document.getElementById("installNote");
+
+      function detectBrowser() {
+        const ua = navigator.userAgent;
+        if (/Edg(?:A|iOS)?\//.test(ua)) return "edge";
+        if (/Firefox\//.test(ua) || /FxiOS\//.test(ua)) return "firefox";
+        if (/Chrome\//.test(ua) || /Chromium\//.test(ua) || /CriOS\//.test(ua)) return "chrome";
+        return null;
+      }
+
+      function shortName(store) {
+        return store.name.replace(/^Microsoft\s+/, "");
+      }
+
+      function applyStoreStatuses() {
+        choiceButtons.forEach((button) => {
+          const store = STORES[button.dataset.installChoice];
+          const dot = button.querySelector("[data-install-dot]");
+          const status = button.querySelector("[data-install-status]");
+
+          if (dot) {
+            dot.style.backgroundColor = store.live
+              ? "#27A644"
+              : store.zipUrl
+                ? "#62666D"
+                : "#E5A00D";
+          }
+
+          if (status) {
+            status.textContent = store.live || !store.status ? "" : `· ${store.status}`;
+          }
+        });
+      }
+
+      function installAction(key) {
+        const store = STORES[key];
+        const labelName = shortName(store);
+
+        if (store.live && store.url) {
+          return {
+            href: store.url,
+            label: `Install for ${labelName}`,
+            external: true,
+            disabled: false,
+            note: `Available now in the ${store.name} Add-ons store.`,
+          };
+        }
+
+        if (store.zipUrl) {
+          return {
+            href: store.zipUrl,
+            label: `Download for ${labelName}`,
+            external: true,
+            disabled: false,
+            note: `${store.name} is distributed as a manual .zip — download it and load it unpacked.`,
+          };
+        }
+
+        return {
+          href: "#",
+          label: `${labelName} — ${store.status || "Coming Soon"}`,
+          external: false,
+          disabled: true,
+          note: `${store.name} listing is ${String(store.status || "coming soon").toLowerCase()}.`,
+        };
+      }
+
+      function applyBrowser(key) {
+        applyStoreStatuses();
+        const action = installAction(key);
+
+        primaryButtons.forEach((button) => {
+          button.href = action.disabled ? "#" : action.href;
+          button.setAttribute("aria-disabled", String(action.disabled));
+          button.title = action.note;
+
+          if (action.external) {
+            button.target = "_blank";
+            button.rel = "noopener noreferrer";
+          } else {
+            button.removeAttribute("target");
+            button.removeAttribute("rel");
+          }
+
+          const label = button.querySelector("[data-install-label]");
+          if (label) label.textContent = action.label;
+        });
+
+        choiceButtons.forEach((button) => {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.installChoice === key),
+          );
+        });
+
+        if (note) note.textContent = action.note;
+      }
+
+      primaryButtons.forEach((button) => {
+        button.addEventListener("click", (event) => {
+          if (button.getAttribute("aria-disabled") === "true") event.preventDefault();
+        });
+      });
+
+      choiceButtons.forEach((button) => {
+        button.addEventListener("click", () => applyBrowser(button.dataset.installChoice));
+      });
+
+      const detected = detectBrowser();
+      applyBrowser(detected || "edge");
+
+      if (!detected && note) {
+        note.textContent = "Browser not detected — choose a supported browser above.";
+      }
+    })();
+  </script>
 
 </body></html>
