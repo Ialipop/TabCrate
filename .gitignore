@@ -1,3 +1,6 @@
+# macOS Finder metadata
+.DS_Store
+
 # Store submission assets and packaged builds
 store-assets/
 *.zip

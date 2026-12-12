@@ -1,43 +1,67 @@
+<div align="center">
+
+<img src="extension/icons/icon128.png" alt="TabCrate" width="72" height="72" />
+
 # TabCrate
 
-Local-first, high-density browser tab and session manager. Save entire windows into crates, search saved tabs, and restore sessions without accounts or cloud lock-in.
+A local-first tab manager that replaces the new tab page and saves entire windows into searchable crates — no account required.
 
-**Live site:** [https://tabcrate.pages.dev](https://tabcrate.pages.dev)
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/version-1.0.0-5E6AD2.svg?variant=ghost&size=xs&mode=dark" />
+    <img alt="version 1.0.0" src="https://shieldcn.dev/badge/version-1.0.0-5E6AD2.svg?variant=ghost&size=xs&mode=light" />
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT-5E6AD2.svg?variant=ghost&size=xs&mode=dark" />
+    <img alt="license MIT" src="https://shieldcn.dev/badge/license-MIT-5E6AD2.svg?variant=ghost&size=xs&mode=light" />
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Manifest_V3-Chrome_%26_Edge-5E6AD2.svg?variant=ghost&size=xs&mode=dark" />
+    <img alt="Manifest V3, Chrome and Edge" src="https://shieldcn.dev/badge/Manifest_V3-Chrome_%26_Edge-5E6AD2.svg?variant=ghost&size=xs&mode=light" />
+  </picture>
+  <a href="https://tabcrate.pages.dev">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/live-tabcrate.pages.dev-27A644.svg?variant=ghost&size=xs&mode=dark" />
+      <img alt="live site" src="https://shieldcn.dev/badge/live-tabcrate.pages.dev-27A644.svg?variant=ghost&size=xs&mode=light" />
+    </picture>
+  </a>
+</p>
+
+[Live Site](https://tabcrate.pages.dev) · [Install](#installation-chrome--microsoft-edge) · [Report Bug](https://github.com/Ialipop/TabCrate/issues/new)
+
+</div>
+
+## Product Preview
+
+<img src="assets/preview.png" alt="TabCrate workspace" width="100%" />
 
 ## Features
 
-- **3-pane workspace** — sidebar crates, center canvas, and a live Open Tabs drawer.
-- **4-column high-density tab grid** — scan dozens of saved tabs at a glance.
-- **Live Open Tabs drawer** — one-click save all with optional close-after-saving.
-- **⌘K search** — jump to any saved crate or tab instantly.
-- **100% local storage with JSON export/import** — no accounts, no sync paywalls, no tracking.
+| Feature | What it does |
+| --- | --- |
+| Live Open Tabs drawer | Save every tab in the current window at once, optionally close them after saving, and remove duplicates. |
+| 4-column crate grid | Collapsible crates with a grid/list toggle and drag-and-drop reorder or move across crates. |
+| ⌘K search | Instant filtering across saved tabs, with color-tag filters in the left rail. |
+| Local storage | Persisted in `chrome.storage.local`; export or import a JSON backup (merge or replace). |
+| Fast capture | Add a single link or bulk-paste many URLs in one pass. |
+| New Tab takeover | Replaces the new tab page; the toolbar icon opens or focuses the dashboard. |
 
-## Install Locally (Chrome / Edge / Brave)
+## Installation (Chrome & Microsoft Edge)
 
-TabCrate is a Manifest V3 extension. Install the unpacked build from the `extension/` directory:
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/Ialipop/TabCrate.git
+   ```
+2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the repository's `extension/` folder.
+5. Open a new tab to launch TabCrate.
 
-1. Open `chrome://extensions` in Chrome or Brave, or `edge://extensions` in Edge.
-2. Toggle **Developer mode** on.
-3. Click **Load unpacked** and select the `extension/` folder from this repository.
-4. Open a new tab to launch TabCrate.
+## Architecture
 
-## Repository Structure
-
-```text
-TabCrate/
-├── extension/          # Manifest V3 browser extension source
-│   ├── manifest.json
-│   ├── background.js
-│   ├── script.js
-│   ├── style.css
-│   └── icons/
-├── index.html          # Public landing page
-├── privacy.html        # Privacy policy
-├── changelog.html      # Release notes
-├── LICENSE
-└── README.md
-```
+- **Extension (`extension/`)** — Manifest V3. `background.js` is the service worker that opens or focuses the dashboard; `index.html`, `script.js`, and `style.css` implement the new tab workspace and the `chrome.tabs` / `chrome.storage.local` logic. Permissions: `tabs`, `storage`.
+- **Landing site (root)** — Static `index.html`, `privacy.html`, and `changelog.html` built with Tailwind via CDN. No build step; deployed to Cloudflare Pages.
 
 ## License
 
-Released under the MIT License. See [LICENSE](LICENSE) for details.
+Released under the [MIT License](LICENSE).
