@@ -139,6 +139,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       outline: 2px solid #828FFF;
       outline-offset: 2px;
     }
+    [data-picker-highlight="true"] [data-install-choice] {
+      border-color: #5E6AD2;
+      box-shadow: 0 0 0 2px rgba(94, 106, 210, 0.18);
+    }
+    #installModal[hidden] {
+      display: none;
+    }
+    body.modal-open {
+      overflow: hidden;
+    }
   </style>
 </head>
 <body class="bg-canvas text-ink font-body antialiased selection:bg-primary selection:text-on-primary">
@@ -205,7 +215,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
 
             <!-- Browser picker (auto-selects the current browser; manual override available) -->
-            <div class="flex flex-wrap items-center justify-center gap-sm" role="group" aria-label="Choose your browser">
+            <div id="browserPicker" class="flex flex-wrap items-center justify-center gap-sm" role="group" aria-label="Choose your browser" tabindex="-1">
               <span class="font-caption text-caption text-ink-subtle">Available for</span>
               <button type="button" data-install-choice="edge" aria-pressed="true" class="inline-flex items-center gap-xs h-7 px-md rounded-pill bg-surface-2 border border-hairline text-caption text-ink-subtle hover:text-ink hover:border-hairline-strong transition-colors duration-state-change">
                 <span data-install-dot class="w-1.5 h-1.5 rounded-pill bg-success shrink-0" aria-hidden="true"></span>
@@ -634,6 +644,65 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   </div>
 
+  <!-- Chrome manual-install modal -->
+  <div
+    id="installModal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-lg"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="installModalTitle"
+    aria-describedby="installModalDesc"
+    hidden
+  >
+    <div class="absolute inset-0 bg-canvas/80 backdrop-blur-sm" data-modal-backdrop></div>
+
+    <div class="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border border-hairline-strong bg-surface-2 browser-frame-shadow">
+      <div class="flex items-start justify-between gap-md px-xl py-lg border-b border-hairline">
+        <div class="min-w-0">
+          <h2 id="installModalTitle" class="font-headline text-headline text-ink" data-design-text-token="headline">Install for Chrome</h2>
+          <p id="installModalDesc" class="mt-xs text-body text-ink-subtle" data-design-text-token="body">Download the build and load it manually. It takes about a minute.</p>
+        </div>
+        <button type="button" id="installModalClose" class="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-xs bg-surface-3 border border-hairline text-ink-subtle hover:text-ink hover:border-hairline-strong transition-colors duration-state-change" aria-label="Close install instructions">
+          <span class="material-symbols-outlined text-subhead" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="px-xl py-lg flex flex-col gap-lg">
+        <a id="modalDownloadButton" href="https://github.com/LalipopLabs/TabCrate/releases/latest/download/tabcrate-chromium.zip" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center gap-sm h-10 px-xl rounded-sm bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary font-button text-subhead transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-subhead" aria-hidden="true">download</span>
+          <span data-design-text-token="subhead">Download tabcrate-chromium.zip</span>
+        </a>
+
+        <ol class="flex flex-col gap-lg">
+          <li class="flex items-start gap-md">
+            <span class="inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-pill bg-surface-3 border border-hairline font-mono text-mono text-ink-subtle" aria-hidden="true">1</span>
+            <p class="text-body text-ink" data-design-text-token="body">Unzip <span class="font-mono text-mono text-ink-muted" data-design-text-token="mono">tabcrate-chromium.zip</span>.</p>
+          </li>
+
+          <li class="flex items-start gap-md">
+            <span class="inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-pill bg-surface-3 border border-hairline font-mono text-mono text-ink-subtle" aria-hidden="true">2</span>
+            <div class="min-w-0 flex flex-col gap-sm">
+              <p class="text-body text-ink" data-design-text-token="body">Open the extensions page:</p>
+              <button type="button" id="copyChromeUrl" class="inline-flex w-fit items-center gap-sm px-sm py-xs rounded-xs bg-canvas border border-hairline font-mono text-mono text-ink hover:border-hairline-strong transition-colors duration-state-change" aria-label="Copy chrome://extensions to clipboard">
+                <span>chrome://extensions</span>
+                <span id="copyLabel" class="font-body text-caption text-ink-subtle">Copy</span>
+              </button>
+              <p class="text-caption text-ink-tertiary" data-design-text-token="caption">Browsers block direct chrome:// links, so copy and paste it into the address bar.</p>
+              <span id="copyStatus" class="sr-only" role="status" aria-live="polite"></span>
+            </div>
+          </li>
+
+          <li class="flex items-start gap-md">
+            <span class="inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-pill bg-surface-3 border border-hairline font-mono text-mono text-ink-subtle" aria-hidden="true">3</span>
+            <p class="text-body text-ink" data-design-text-token="body">Turn on <strong class="font-medium text-ink">Developer mode</strong>, click <strong class="font-medium text-ink">Load unpacked</strong>, and select the unzipped folder.</p>
+          </li>
+        </ol>
+
+        <p class="border-t border-hairline pt-md text-caption text-ink-tertiary" data-design-text-token="caption">Chrome Web Store listing coming soon.</p>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORES = {
       edge: {
@@ -661,12 +730,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const primaryButtons = document.querySelectorAll("[data-install-primary]");
       const choiceButtons = document.querySelectorAll("[data-install-choice]");
       const note = document.getElementById("installNote");
+      const picker = document.getElementById("browserPicker");
+      const modal = document.getElementById("installModal");
+      const modalBackdrop = modal.querySelector("[data-modal-backdrop]");
+      const modalClose = document.getElementById("installModalClose");
+      const modalDownload = document.getElementById("modalDownloadButton");
+      const copyButton = document.getElementById("copyChromeUrl");
+      const copyLabel = document.getElementById("copyLabel");
+      const copyStatus = document.getElementById("copyStatus");
+      const prefersReducedMotion =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let activeBrowser = null;
+      let lastFocused = null;
+      let copyTimer = null;
+      let highlightTimer = null;
 
       function detectBrowser() {
         const ua = navigator.userAgent;
-        if (/Edg(?:A|iOS)?\//.test(ua)) return "edge";
-        if (/Firefox\//.test(ua) || /FxiOS\//.test(ua)) return "firefox";
-        if (/Chrome\//.test(ua) || /Chromium\//.test(ua) || /CriOS\//.test(ua)) return "chrome";
+        // Mobile browsers do not support desktop extensions; let the user pick.
+        if (/Mobi|Android|iPhone|iPad|iPod/i.test(ua)) return null;
+        if (/Edg\//.test(ua)) return "edge";
+        if (/Firefox\//.test(ua)) return "firefox";
+        if (/Chrome\//.test(ua) || /Chromium\//.test(ua)) return "chrome";
         return null;
       }
 
@@ -694,8 +781,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
+      function pickerAction() {
+        return {
+          href: "#browserPicker",
+          label: "Get TabCrate",
+          external: false,
+          disabled: false,
+          mode: "picker",
+          note: "Choose your browser to get the right install.",
+        };
+      }
+
       function installAction(key) {
         const store = STORES[key];
+        if (!store) return pickerAction();
+
         const labelName = shortName(store);
 
         if (store.live && store.url) {
@@ -704,6 +804,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             label: `Install for ${labelName}`,
             external: true,
             disabled: false,
+            mode: "link",
             note: `Available now in the ${store.name} Add-ons store.`,
           };
         }
@@ -714,6 +815,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             label: `Download for ${labelName}`,
             external: true,
             disabled: false,
+            mode: "modal",
             note: `${store.name} is distributed as a manual .zip — download it and load it unpacked.`,
           };
         }
@@ -723,16 +825,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           label: `${labelName} — ${store.status || "Coming Soon"}`,
           external: false,
           disabled: true,
+          mode: "disabled",
           note: `${store.name} listing is ${String(store.status || "coming soon").toLowerCase()}.`,
         };
       }
 
       function applyBrowser(key) {
+        activeBrowser = key || null;
         applyStoreStatuses();
-        const action = installAction(key);
+        const action = installAction(activeBrowser);
 
         primaryButtons.forEach((button) => {
-          button.href = action.disabled ? "#" : action.href;
+          button.href = action.href;
+          button.dataset.installMode = action.mode;
           button.setAttribute("aria-disabled", String(action.disabled));
           button.title = action.note;
 
@@ -751,16 +856,103 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         choiceButtons.forEach((button) => {
           button.setAttribute(
             "aria-pressed",
-            String(button.dataset.installChoice === key),
+            String(Boolean(activeBrowser) && button.dataset.installChoice === activeBrowser),
           );
         });
 
         if (note) note.textContent = action.note;
       }
 
+      function focusableInModal() {
+        return Array.from(
+          modal.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+        ).filter((element) => !element.hasAttribute("hidden"));
+      }
+
+      function openInstallModal(trigger) {
+        lastFocused = trigger || document.activeElement;
+        if (STORES.chrome.zipUrl) modalDownload.href = STORES.chrome.zipUrl;
+        modal.hidden = false;
+        document.body.classList.add("modal-open");
+        modalClose.focus();
+      }
+
+      function closeInstallModal() {
+        if (modal.hidden) return;
+        modal.hidden = true;
+        document.body.classList.remove("modal-open");
+        if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
+      }
+
+      function pointToPicker() {
+        picker.setAttribute("data-picker-highlight", "true");
+        if (typeof picker.scrollIntoView === "function") {
+          picker.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "center",
+          });
+        }
+        picker.focus({ preventScroll: true });
+        clearTimeout(highlightTimer);
+        highlightTimer = setTimeout(() => picker.removeAttribute("data-picker-highlight"), 1600);
+      }
+
+      async function copyChromeUrl() {
+        const value = "chrome://extensions";
+        let copied = false;
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          try {
+            await navigator.clipboard.writeText(value);
+            copied = true;
+          } catch {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const field = document.createElement("textarea");
+          field.value = value;
+          field.setAttribute("readonly", "");
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          try {
+            copied = document.execCommand("copy");
+          } catch {
+            copied = false;
+          }
+          field.remove();
+        }
+
+        copyLabel.textContent = copied ? "Copied" : "Try again";
+        copyStatus.textContent = copied
+          ? "chrome://extensions copied to clipboard"
+          : "Could not copy chrome://extensions";
+
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyLabel.textContent = "Copy";
+        }, 1600);
+      }
+
       primaryButtons.forEach((button) => {
         button.addEventListener("click", (event) => {
-          if (button.getAttribute("aria-disabled") === "true") event.preventDefault();
+          const mode = button.dataset.installMode;
+          if (mode === "disabled") {
+            event.preventDefault();
+            return;
+          }
+          if (mode === "modal") {
+            event.preventDefault();
+            openInstallModal(button);
+            return;
+          }
+          if (mode === "picker") {
+            event.preventDefault();
+            pointToPicker();
+          }
         });
       });
 
@@ -768,12 +960,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         button.addEventListener("click", () => applyBrowser(button.dataset.installChoice));
       });
 
-      const detected = detectBrowser();
-      applyBrowser(detected || "edge");
+      modalClose.addEventListener("click", closeInstallModal);
+      modalBackdrop.addEventListener("click", closeInstallModal);
 
-      if (!detected && note) {
-        note.textContent = "Browser not detected — choose a supported browser above.";
-      }
+      modal.addEventListener("keydown", (event) => {
+        if (event.key !== "Tab") return;
+        const focusable = focusableInModal();
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !modal.hidden) {
+          event.preventDefault();
+          closeInstallModal();
+        }
+      });
+
+      copyButton.addEventListener("click", copyChromeUrl);
+
+      applyBrowser(detectBrowser());
     })();
   </script>
 
